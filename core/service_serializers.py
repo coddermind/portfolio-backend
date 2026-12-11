@@ -23,6 +23,8 @@ def serialize_service(service: Service, request) -> dict:
         "title": service.title,
         "tagline": service.tagline,
         "description": service.description,
+        "costing_you": service.costing_you,
+        "what_changes": service.what_changes,
         "icon": service.icon,
         "cta_text": service.cta_text,
         "tech_stack": service.tech_stack or [],

@@ -216,6 +216,16 @@ class Service(models.Model):
     description = models.TextField(
         help_text="Long description. Line breaks are preserved; HTML is stored as-is.",
     )
+    costing_you = models.TextField(
+        blank=True,
+        default="",
+        help_text="What the current situation may be costing the owner. Blank hides the section.",
+    )
+    what_changes = models.TextField(
+        blank=True,
+        default="",
+        help_text="What improves after this service. Blank hides the section.",
+    )
     tech_stack = models.JSONField(
         default=list,
         blank=True,

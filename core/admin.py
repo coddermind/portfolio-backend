@@ -184,8 +184,8 @@ class ServiceAdmin(admin.ModelAdmin):
     ]
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
-        if db_field.name == "description":
-            kwargs["widget"] = forms.Textarea(attrs={"rows": 14, "cols": 80})
+        if db_field.name in ("description", "costing_you", "what_changes"):
+            kwargs["widget"] = forms.Textarea(attrs={"rows": 10, "cols": 80})
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     fieldsets = (
@@ -204,7 +204,15 @@ class ServiceAdmin(admin.ModelAdmin):
         ),
         (
             "Copy",
-            {"fields": ("description", "cta_text", "tech_stack")},
+            {
+                "fields": (
+                    "description",
+                    "costing_you",
+                    "what_changes",
+                    "cta_text",
+                    "tech_stack",
+                )
+            },
         ),
         (
             "Cover",

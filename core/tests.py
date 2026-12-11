@@ -363,3 +363,51 @@ class ServiceMediaSeedTests(TestCase):
         self.assertFalse(_blob_has_client_name(json.dumps(SEED_SERVICE_MEDIA)))
         self.assertEqual(_expected_media_count(), 8)
 
+
+
+class OwnerLanguageCopyTests(TestCase):
+    EXPECTED_TITLES = {
+        "social-media-marketing-automation": "Social Media, Done For You",
+        "online-stores-ecommerce": "Online Stores That Sell and Follow Up",
+        "websites-web-platforms": "Websites That Turn Visitors Into Enquiries",
+        "custom-software-backend-systems": "Custom Software for How You Actually Work",
+        "ai-automation": "Workflow Automation for Busy Teams",
+        "ai-agents": "AI Agents That Reply First and Hand Over Well",
+        "rag-ai-chatbots": "Chatbots Trained on Your Own Documents",
+        "api-integrations": "Integrations That Stop Copy-Paste Work",
+    }
+
+    def test_seeded_services_carry_owner_copy(self):
+        seed_services()
+        for slug, title in self.EXPECTED_TITLES.items():
+            service = Service.objects.get(slug=slug)
+            self.assertEqual(service.title, title)
+            self.assertTrue(service.costing_you.strip(), slug)
+            self.assertTrue(service.what_changes.strip(), slug)
+            self.assertEqual(service.deliverables.count(), 5, slug)
+            self.assertEqual(service.use_cases.count(), 3, slug)
+            self.assertEqual(service.faqs.count(), 5, slug)
+            for case in service.use_cases.all():
+                self.assertTrue(case.title.startswith("For example:"), case.title)
+
+    def test_api_copy_has_no_em_dash_or_client_names(self):
+        seed_services()
+        response = APIClient().get("/api/services/")
+        self.assertEqual(response.status_code, 200)
+        blob = json.dumps(response.json())
+        self.assertNotIn("—", blob)
+        self.assertNotIn("Tributan", blob)
+        for item in response.json():
+            if item["slug"] in self.EXPECTED_TITLES:
+                self.assertTrue(item["costing_you"].strip())
+                self.assertTrue(item["what_changes"].strip())
+
+    def test_seed_prunes_stale_child_rows(self):
+        seed_services()
+        service = Service.objects.get(slug="ai-agents")
+        service.faqs.create(order=99, question="Stale?", answer="Old copy.")
+        service.deliverables.create(order=99, title="Stale", description="Old.")
+        seed_services()
+        service.refresh_from_db()
+        self.assertEqual(service.faqs.count(), 5)
+        self.assertEqual(service.deliverables.count(), 5)

@@ -1,89 +1,238 @@
-"""Humanized public copy. Single source for seed defaults and the
-0012 data migration, so fresh installs and the live database match."""
+"""Owner-language public copy. Single source for seed defaults and the
+data migrations, so fresh installs and the live database match.
+
+Voice: first person, plain English, loss first and gain second. Numbers
+are either sourced (named in the copy) or clearly labelled examples.
+No invented results.
+"""
 
 
 SERVICES = {
     "social-media-marketing-automation": {
-        "title": "Social Media Marketing, Automated",
-        "tagline": "Your pages keep posting, replying and reporting, even when nobody on your team has time for marketing.",
+        "title": "Social Media, Done For You",
+        "tagline": "Posts, replies and review requests handled every week, so your business never looks closed.",
         "description": (
-            "Most businesses know they should post regularly. Then a busy week happens, the page goes quiet, "
-            "and comments sit unanswered. Hiring someone just for social media is expensive, and doing it yourself "
-            "usually means it happens last, if it happens at all.\n\n"
-            "I build a marketing system around your business. You give it your website, it learns what you sell, "
-            "who you sell to and how you talk, and you confirm what it understood. From there it plans content around "
-            "your goal, whether that is leads, bookings or sales, writes the posts, and lines them up for Facebook, "
-            "Instagram and LinkedIn. You approve before anything goes out. One click, or you tweak the wording first.\n\n"
-            "After publishing, common comments and messages get answered for you. Price, timings, how to book, that "
-            "sort of thing. Anything tricky gets flagged for a person instead of guessed at. And once a week you get "
-            "a simple report: what people reacted to, what brought enquiries, and what the system will do more of next.\n\n"
-            "I have already built this for international clients, so this is not an experiment. It is a working system "
-            "I can set up around your business, your pages and your tone."
+            "Say a customer finds you on Instagram or Google on a Sunday night. Your last post was two months ago and nobody answered the last three comments. To that customer, you look closed, even if you are fully booked. That is the quiet cost of a silent page.\n\n"
+            "I build a system that runs your social media around your real business. You give it your website, it learns what you sell, who you sell to and how you talk, and you confirm what it understood. From there it plans posts around your goal, whether that is bookings, enquiries or sales, writes them for Facebook, Instagram and LinkedIn, and lines them up for your approval. One click to approve, or tweak the wording first. Nothing goes out behind your back.\n\n"
+            "After publishing, common comments and messages get a quick reply. Price, timings, how to book, that sort of thing. Anything tricky or unhappy gets flagged for a person instead of guessed at. Review requests go out after visits, and once a week you get a simple report: what people reacted to, what brought enquiries, and what the system will do more of next. I have already built this for international clients, so this is not an experiment."
         ),
-        "cta_text": "Tell me about your pages and what you sell",
+        "costing_you": (
+            "A silent page does not just look quiet. It sends ready customers to the competitor whose page looks alive. It also eats senior time. Example only: if you and your front desk spend 5 hours a week filming, editing, captioning and replying late, that is about 20 hours a month. At an example value of 500 AED for one consultation in a Dubai clinic, just 2 extra consultations a month would be 1,000 AED, before any treatment sale. Your numbers will differ. The point is to do this maths with your own.\n\n"
+            "There is a second cost. Ads and word of mouth send people to check you out first. If the profile looks dead, you paid to get that visit and then lost it at the door."
+        ),
+        "what_changes": (
+            "Your pages post every week, busy week or not. Comments and messages get a fast first reply in words you approved, and anything sensitive waits for you. Happy customers get asked for a review while the visit is still fresh, so your proof stays recent.\n\n"
+            "Your part stays small. Approve the next batch, glance at the weekly report, and get on with serving customers. I will not promise you sales or reach. I will promise a page that looks open, replies that go out on time, and a report that shows enquiries, not vanity numbers."
+        ),
+        "cta_text": "Tell me where your pages have gone quiet",
         "deliverables": [
-            ("A system that knows your business", "It reads your website and builds a knowledge base about your services, prices and customers. You check it and correct anything before it writes a word."),
-            ("A content plan with a point", "Posts planned around what you actually want. More bookings, more enquiries, more sales. Not random quotes to fill the feed."),
-            ("Posts written and ready to approve", "Captions and creatives prepared for each platform. You approve, edit or reject. Nothing publishes behind your back."),
-            ("Publishing and replies handled", "Posts go out on schedule to Facebook, Instagram and LinkedIn. Common questions get auto replies, and anything sensitive waits for you."),
-            ("A weekly report you can read", "Reactions, comments, reach and enquiries in one place, plus what the system learned and will change next week."),
+            ("A system that knows your business", "It reads your website and builds a plain summary of your services, prices and customers. You check it and correct anything before it writes a word."),
+            ("Posts planned around a goal", "Content planned for bookings, enquiries or sales. Not random quotes to fill the feed."),
+            ("Posts ready for your approval", "Captions and creatives prepared for each platform. You approve, edit or reject in minutes."),
+            ("Publishing and replies handled", "Posts go out on schedule. Common questions get approved replies, and anything sensitive is flagged for you."),
+            ("Review requests and a weekly report", "Customers get asked for reviews after visits. You see reactions, enquiries and what changes next week, in one short report."),
         ],
         "process_steps": [
-            ("Give it your website", "The system reads your site and drafts what it learned about your business. You confirm or fix it."),
-            ("Set the goal and the tone", "Leads, bookings or sales, and how formal or friendly your posts should sound."),
+            ("Give it your website", "The system reads your site and shows you what it learned about your business. You confirm or fix it."),
+            ("Set the goal and the tone", "Bookings, enquiries or sales, and how formal or friendly your posts should sound."),
             ("Approve the first batch", "You see the plan and the first posts before anything is scheduled. We adjust until it sounds like you."),
-            ("Let it run, check the report", "Publishing and replies happen on their own. You review the weekly report and approve the next batch in minutes."),
+            ("Let it run, check the report", "Publishing and replies happen on their own. You approve the next batch and read one short report a week."),
         ],
         "use_cases": [
-            ("A page that went quiet months ago", "Regular posting again, without adding marketing to anyone's job description."),
-            ("Enquiries sitting in comments", "Price and booking questions answered quickly, day or night, with a human stepping in when it matters."),
-            ("More than one business or brand", "Each business gets its own agent, knowledge and campaigns. Nothing gets mixed up between them."),
+            ("For example: a Dubai aesthetics clinic", "Most enquiries come from Instagram and Google, but posting stops whenever the clinic is busy and messages wait until evening. With a steady weekly rhythm and fast approved replies, the profile looks open and new patients get an answer while they are still deciding."),
+            ("For example: a UK trades firm with great work", "The team finishes beautiful jobs and nobody posts them, so new customers cannot see proof. The system turns finished work into regular posts and asks happy customers for reviews, without adding marketing to anyone's job."),
+            ("For example: a US coach who is the whole business", "Content stops whenever client work starts, and direct messages wait all day. Posts keep going out on schedule and common questions get a first reply, so enquiries do not cool off while she is with a client."),
         ],
         "faqs": [
             ("Will it post without asking me?", "Not unless you want it to. The default is that you approve posts before they go out. Once you trust the output, you can loosen that. Your call, not mine."),
             ("What if it replies to a customer wrongly?", "Auto replies only cover the common, safe questions, using information you confirmed. Anything unusual, negative or sensitive gets flagged for a person. It does not guess with your customers."),
-            ("Which platforms does it cover?", "Facebook, Instagram and LinkedIn are the usual ones, including scheduled publishing and engagement tracking. If your customers are somewhere else, tell me and I will check what their API allows."),
-            ("Do I need a marketing team as well?", "No. That is rather the point. You approve posts and read a short weekly report. The planning, writing, scheduling and routine replies are handled by the system."),
+            ("What does doing nothing cost me?", "Usually two things: customers who check your page, see silence and choose someone else, and the hours you or your team spend posting in bursts and replying late. If your pages already post weekly and replies are fast, you may not need this."),
+            ("Do I need a marketing team as well?", "No. That is rather the point. You approve posts and read a short weekly report. Planning, writing, scheduling and routine replies are handled by the system."),
+            ("You are overseas. Will that be a problem?", "I work remotely and you deal with me directly, in writing, with clear updates. The system runs on your pages and your schedule, so time zones do not delay posts or replies. If something needs a human decision, it waits for you, not for me."),
         ],
         "media": [
             ("A short animated walkthrough of the marketing system. Your website goes in, posts get planned and approved, publishing and replies run on their own, and a weekly report shows what is working.", "Animated demo of a social media marketing automation system"),
         ],
     },
-    "ai-automation": {
-        "title": "Workflow Automation",
-        "tagline": "The copy-paste work your team does every day, done by a system instead.",
+    "online-stores-ecommerce": {
+        "title": "Online Stores That Sell and Follow Up",
+        "tagline": "A store with a clear checkout, abandoned cart follow-up and repeat buyer reminders built in.",
         "description": (
-            "A lot of teams lose hours moving data between tools by hand. Exporting a CSV here, "
-            "updating a spreadsheet there, checking three dashboards to find out where something stands. "
-            "It works, until someone is on leave or a file changes shape.\n\n"
-            "I build automations on top of the tools you already use. Scheduled jobs, webhook flows, "
-            "document intake. Where a person should still approve something before it goes out, "
-            "that step stays in. You just stop doing the boring parts around it.\n\n"
-            "What you get is a pipeline you can actually run and watch. If an API is down or an input "
-            "comes in messy, it tells you instead of failing quietly overnight."
+            "Plenty of stores look fine and still leak orders. Someone adds to cart, sees a surprise delivery cost, gets distracted, and leaves. Nobody follows up. A repeat customer orders through an app that takes a cut every time. Stock lives in a spreadsheet, and nobody can say what an order really earned after courier and packaging.\n\n"
+            "I build and fix complete store systems, and the platform is your choice. Shopify if that suits you, WooCommerce on WordPress if you want control of your site, or a custom store when your products, pricing or delivery rules do not fit a template. Already selling on one of these? I work with what you have. No forced rebuild.\n\n"
+            "The system covers the whole run. Clear product pages, honest delivery costs up front, a short checkout, card payments and cash on delivery where you need it, abandoned cart follow-up, review and repeat reminders, and orders, stock and customers in one admin view. To be clear, I will not promise rankings or revenue. What you get is a store that is easy to buy from, easy to run, and honest about where every order stands."
         ),
-        "cta_text": "Tell me which workflow you want off your plate",
+        "costing_you": (
+            "Across published studies compiled by Baymard Institute (2006 to 2025), roughly 7 in 10 carts are abandoned. That is an average across many stores, not a claim about yours, but it shows how much money sits in carts that never check out.\n\n"
+            "Example only: a UK skincare brand with 1,000 carts a month, about 700 abandoned, and an average order of 60 pounds. If follow-up recovers just 3 percent of those abandoned carts, that is 21 orders and 1,260 pounds a month, before repeat purchases. Add slow pages, confusing checkout and no repeat reminders, and the leak gets bigger every month you leave it."
+        ),
+        "what_changes": (
+            "Customers see the full cost early, check out in fewer steps, and get a polite follow-up if they leave a cart behind. After buying, they get asked for a review and reminded when it is time to reorder, so one-time buyers have a reason to come back direct.\n\n"
+            "Your team stops copying orders between screens. Stock, orders and customer messages agree with each other, and reports count delivery, packaging and payment costs, so you can see what an order actually earned."
+        ),
+        "cta_text": "Tell me where your store loses orders",
         "deliverables": [
-            ("A map of the current process", "How the work happens today, which tools are involved, and where a person still needs to sign off."),
-            ("The automation itself", "A scheduled or event-driven pipeline that moves the data and kicks off the next step."),
-            ("Retries and error alerts", "When a job fails, you see it clearly. Nothing dies silently at 2am."),
-            ("Handover notes", "How to run it, what to keep an eye on, and how to change a template or a destination later."),
+            ("Product pages that answer fast", "Price, delivery cost and timing clear up front, so buyers are not surprised at checkout."),
+            ("A short, honest checkout", "Card payments and cash on delivery set up properly, with fake and duplicate orders kept rare."),
+            ("Abandoned cart follow-up", "Email, and WhatsApp or text where customers agreed, bringing back buyers who nearly purchased."),
+            ("Repeat buyer reminders", "Review requests after delivery and reorder reminders that actually go out on time."),
+            ("Orders, stock and real margins in one place", "One admin view for the daily run, with delivery, packaging and payment costs counted in reports."),
         ],
         "process_steps": [
-            ("Walk through the real process", "We start with how your team does it today. The tools, the odd edge cases, who owns each step."),
-            ("Agree what done looks like", "And what should happen when an input is incomplete, because that will happen."),
-            ("Build it against the live APIs", "The real systems, with logging, so you can see every run."),
-            ("Run it together first", "You watch it work on real data before I hand it over with notes."),
+            ("Look at what you have", "Your current store, or your product list if you are starting fresh. Platform, products, payments, and where orders get stuck."),
+            ("Agree the right setup", "Stay on Shopify or WooCommerce, fix what is there, or build custom. I will say plainly which one your business actually needs."),
+            ("Build and connect", "Storefront, checkout, payments, follow-up messages and admin, tested with real orders before launch."),
+            ("Launch and keep watch", "Checks before go-live, then scheduled re-checks so broken pages and blank fields show up early."),
         ],
         "use_cases": [
-            ("Intake that used to sit in an inbox", "Forms, documents and leads land in a proper queue instead of someone's email."),
-            ("Status updates without the spreadsheet", "Changes flow from the source into Slack, email or a dashboard on their own."),
-            ("Publishing without copy-paste", "Approved content goes to WordPress, your CMS or social accounts without a manual hop in between."),
+            ("For example: a UK skincare brand on Shopify", "Carts are abandoned and nobody follows up, so ad spend leaks. With clear delivery costs, a shorter checkout and cart follow-up, some of those near-buyers come back and finish the order."),
+            ("For example: a UAE restaurant taking app orders", "Repeat customers order through a delivery app that takes a cut every time and keeps the customer. Direct ordering from its own store means repeat orders come back without the platform tax."),
+            ("For example: a US gift brand with odd bundles", "Bundles and delivery rules do not fit a standard template, so staff fix orders by hand. A store built around how it actually sells removes the manual fixes and the errors that come with them."),
         ],
         "faqs": [
-            ("Which tools do you build automations in?", "Whatever fits the job and what you already run. Simple visual flows are fine in a workflow tool like n8n. If it needs a real data model, permissions or a long-running worker, custom code is the better home, in your stack or one we pick together. I don't push a favourite tool."),
-            ("What if one of our tools has a flaky API?", "Then we build expecting that. Retries, safe re-runs that don't create duplicates, and somewhere to inspect the runs that failed. I won't pretend every vendor API is reliable."),
+            ("My store is already on Shopify or WordPress. Do I have to move?", "No. I work on Shopify, WooCommerce and WordPress stores as they are, and on custom stores too. Moving only comes up if the current platform genuinely cannot do what you need, and I will show you why before suggesting it."),
+            ("What does leaving the store as it is cost?", "Mostly abandoned carts with no follow-up, repeat buyers who never get reminded, and staff time copying orders and stock between screens. If your checkout is already short and follow-up already goes out, the gain is smaller and I will say so."),
+            ("Will this get me to page one on Google?", "I will not sell it that way. Fixing broken pages, missing descriptions and slow templates removes technical blockers. Rankings also depend on content, links and competition, which nobody honest can guarantee."),
+            ("Can fixes go live without asking me first?", "Only if you ask for that. The default is a review list you approve. Software writing to a live store unattended is your decision to make."),
+            ("Who owns the store and the data?", "You do. Accounts, domain and customer data stay in your name. I build and hand over with notes, so you are not locked in to me to keep selling."),
+        ],
+        "media": [
+            ("A store audit in action. Issues across the catalog get found and sorted by priority, approved fixes like redirects, schema, alt text and metadata get applied, then the store keeps being watched on a schedule.", "Explainer video of a store audit and bulk fix workflow"),
+        ],
+    },
+    "websites-web-platforms": {
+        "title": "Websites That Turn Visitors Into Enquiries",
+        "tagline": "Fast, clear pages with booking, quote and contact flows that log every lead.",
+        "description": (
+            "Your website is your shop window at midnight. A visitor lands, cannot tell what you do, cannot find a price guide or a phone number, and leaves. You may have paid for that visit through ads or years of reputation, and the enquiry is gone before your price is even seen.\n\n"
+            "I build websites that answer three things fast: what you do, proof you do it well, and the next step. Clear service pages, recent reviews, click to call on phones, and a short quote or booking form. Every enquiry gets logged with where it came from, so you know which pages and ads actually bring work.\n\n"
+            "Some sites just need to look sharp and load fast. Others have real work to do: vendors signing up, customers booking, staff logging in, payments moving. I build on whatever fits, WordPress when you want to edit everything yourself, custom code when the site is really a product. Already have a site? I can take it over and fix what is slow or broken instead of selling you a rebuild you did not ask for."
+        ),
+        "costing_you": (
+            "Example only: a US home services company gets 200 website visits a month and 4 enquiries, with an average job worth 600 dollars. If clearer service pages, reviews, click to call and a short quote form lift enquiries from 4 to 6, that is 2 extra jobs and 1,200 dollars a month. Your traffic and job value will differ. The maths is worth doing with your own numbers.\n\n"
+            "The other cost is trust. Old reviews, a slow phone experience and no clear next step tell visitors you are hard to deal with, even when your actual work is excellent."
+        ),
+        "what_changes": (
+            "Visitors understand what you do in seconds, see recent proof, and can call, book or ask for a quote in two steps. Pages load fast on phones, where most of your customers are.\n\n"
+            "You can edit text, images and listings yourself from an admin panel. No developer needed for a typo. And every enquiry lands in one list with its source, so follow-up stops depending on someone checking an inbox."
+        ),
+        "cta_text": "Tell me where visitors drop off",
+        "deliverables": [
+            ("Clear service and area pages", "What you do, where you do it, and a price guide where you can give one. Written for customers, not for search engines alone."),
+            ("Proof visitors can trust", "Recent reviews shown with dates, real photos of your work, and the details that make calling feel safe."),
+            ("Booking, quote and contact in two steps", "Click to call, short forms and booking flows that work properly on phones."),
+            ("Every enquiry logged with its source", "You see which page, ad or search brought each lead, so you stop guessing what works."),
+            ("Content you can edit yourself", "Text, images and listings managed from an admin panel. No deploy, no waiting on me for small changes."),
+        ],
+        "process_steps": [
+            ("Agree the pages and the jobs", "Which pages, which visitors, and what each visitor has to do next. That decides WordPress versus custom code, not fashion."),
+            ("Build against real content", "Real services, real reviews, real prices where you share them. No placeholder text that hides problems."),
+            ("Handle the states people skip", "Empty, loading, failed payment and page not found, all handled before launch."),
+            ("Launch checks", "Phone widths, forms, speed, and a pass over everything a visitor can click."),
+        ],
+        "use_cases": [
+            ("For example: a US plumbing firm buying ads", "Ads send people to a slow page with no clear quote form, so paid visits leak. Clear service pages, reviews and click to call turn more of the same visits into booked jobs."),
+            ("For example: a UK clinic with a dated site", "Patients cannot tell which treatments are offered or how to book, so they call competitors. Treatment pages with prices, recent reviews and online booking give them a clear next step."),
+            ("For example: a UAE real estate agency", "Listings are out of date and enquiries vanish into inboxes. Current listings, viewing requests and every enquiry logged in one place mean no buyer waits unanswered."),
+        ],
+        "faqs": [
+            ("WordPress or custom code, which do you recommend?", "Whichever your business can run. WordPress is great for content sites you edit often. Custom code earns its keep when there are accounts, bookings, payments or rules a plugin cannot express. I work in both and will tell you which fits, even when the answer is the cheaper one."),
+            ("Can you take over our existing site?", "Yes, that is common. I audit what is there, fix speed and breakage first, then extend it. A rebuild only comes up if the current site cannot be made safe or fast, and you will see the evidence."),
+            ("What does keeping the old site cost?", "Mostly enquiries you never see. Visitors who cannot find the next step do not complain, they just call the next business. If your site already loads fast and enquiries are logged, I will tell you a rebuild is not the priority."),
+            ("Will I be able to update it myself?", "That is the point. Text, images and listings live in an admin panel. If an edit needs me, that is a design failure on my side."),
+            ("Do you design from a blank file?", "I build a clear layout and a consistent look, and I am happy working from your designs. What I will not do is invent a full brand identity inside an engineering project."),
+        ],
+        "media": [
+            ("A custom website or platform being built and handed over. Real backend, real content editing, tests, and a clean launch at the end.", "Explainer video of a custom website and platform build"),
+        ],
+    },
+    "custom-software-backend-systems": {
+        "title": "Custom Software for How You Actually Work",
+        "tagline": "One system for customers, bookings, jobs and reports, built around your process.",
+        "description": (
+            "Spreadsheets were fine at ten customers. At a hundred, they start running your business. Bookings in one sheet, deposits in another, staff commission in a third, and the real process living in one person's head. If that person is sick or leaves, follow-up stops. That is not a system. That is a risk.\n\n"
+            "I build the software behind your business: customers, bookings, jobs, payments and staff logins in one place, with an admin panel your team can actually use. I am not tied to one stack. If you already run Python, Laravel or Node, I build in yours. Starting fresh, we pick based on your team, your hosting and what the system has to do.\n\n"
+            "This is the layer under almost every project on this site: marketplaces, ordering systems, marketing automation, internal tools. Already have something half-built or left behind by another developer? I can take it over, stabilise it and keep building. A rewrite is the last resort, not the opening pitch."
+        ),
+        "costing_you": (
+            "Example only: a UK salon group with several branches tracks bookings, deposits and commission in separate sheets. A manager spends 6 hours a week fixing clashes and building reports, about 24 hours a month. At an example loaded cost of 25 pounds an hour, that is 600 pounds a month, before double bookings and deposit mistakes.\n\n"
+            "The bigger cost is visibility. If you cannot see who enquired, who booked, who paid and what is late, in one place, you manage by chasing people for reports instead of running the business."
+        ),
+        "what_changes": (
+            "Your team sees the same truth. One booking and customer system, branch views for staff, an owner view across every site, deposits and reminders built in, and reports that update themselves.\n\n"
+            "Daily tasks take two clicks or less, because a system your team avoids is worse than the spreadsheet. You get documented setup, accounts in your name, backups, and plain handover notes, so the business is not dependent on one person's memory, mine included."
+        ),
+        "cta_text": "Describe how your business runs today",
+        "deliverables": [
+            ("One place for customers, bookings and jobs", "Records that match how your team talks, instead of five spreadsheets that disagree."),
+            ("Staff logins with the right access", "Each person sees only what their role needs. Owners see everything, across every branch."),
+            ("An admin panel your team can use", "Search, filters and simple editing. Not a raw dump of database tables."),
+            ("Payments, reminders and reports built in", "Deposits, invoices and follow-up messages handled by the system, with reports that update themselves."),
+            ("A launch you can repeat and hand over", "Backups, monitoring and plain notes, so another developer could pick it up if you ever need that."),
+        ],
+        "process_steps": [
+            ("Map how you actually work", "Customers, bookings, jobs, payments, and who may see or change each part. We write it down before building."),
+            ("Build in slices you can see", "Working pieces early, tested as each role that will use them, so surprises come early and cheap."),
+            ("Move your real data in", "Existing customers and bookings imported and checked, not re-typed by your team."),
+            ("Launch with the basics covered", "Secure connection, backups, monitoring and training in short videos your team can rewatch."),
+        ],
+        "use_cases": [
+            ("For example: a UK multi-branch salon group", "Each branch runs bookings and deposits differently and head office cannot see the full picture. One system with branch views and an owner dashboard ends the spreadsheet reports and double bookings."),
+            ("For example: a US logistics firm on spreadsheets", "Quotes, jobs and invoices live in separate files, so status updates mean phone calls. One system shows every job, what is late and what is owed, without chasing three people."),
+            ("For example: a UAE property manager", "Tenants, maintenance requests and payments are tracked in chats and sheets. One system logs every request, who owns it and what is overdue, so nothing depends on memory."),
+        ],
+        "faqs": [
+            ("Which stack will you build in?", "Yours, if you have one. I work across Python and Django, Laravel and PHP, and Node, with React or Vue frontends. Starting fresh, we choose on your team, hosting and budget. I will explain the trade-offs plainly instead of pushing one tool."),
+            ("Can you work on our existing system?", "Yes. I would rather extend a healthy codebase than rewrite it. Taking over and stabilising what you have is normal work for me. A rewrite only comes up if the current system cannot be made safe, and you will see why."),
+            ("Will my team actually use it?", "That is a design requirement, not a hope. We build around how your team already works, keep daily tasks to two clicks or less, and train with short videos. Your dashboard also shows whether follow-up is happening."),
+            ("What if it breaks, or you disappear?", "Accounts and data stay in your name, with backups and documented setup. You get handover notes in plain English. Support after launch is a separate, clear arrangement, and I will not pretend unlimited operations work is included in a build quote."),
+            ("Do we have to replace the tools we already pay for?", "Not automatically. We audit first, keep what works, connect it where that helps, and replace only what leaks money or time."),
+        ],
+        "media": [
+            ("A custom system being built and handed over. APIs, database, admin panel, tests, and a clean launch at the end, on the stack that fits the business.", "Explainer video of a custom software and backend system build"),
+        ],
+    },
+    "ai-automation": {
+        "title": "Workflow Automation for Busy Teams",
+        "tagline": "Reminders, follow-ups, invoices and handovers that happen on time without chasing.",
+        "description": (
+            "You did not start this business to chase invoices at night. Yet the week fills with copying details between tools, sending reminders by hand, checking who replied, and re-typing addresses. Every one of those jobs is a job a system can do on time, every time. This service is the back-office work: the repetitive steps behind the scenes, not customer conversations.\n\n"
+            "I build automations on top of the tools you already use. An invoice is created from the finished job. Payment reminders go out on schedule, politely, without awkward manual emails. A new enquiry lands in the right list and the right person gets told. Where a person should approve something before it goes out, that step stays in. You just stop doing the boring parts around it.\n\n"
+            "Before you hire another admin, automate the admin you already have. And when something fails, you see it clearly on a list to check. Nothing dies quietly overnight."
+        ),
+        "costing_you": (
+            "UK government-backed research (Department for Business and Trade and the Office of the Small Business Commissioner, with London Economics) estimates that businesses affected by late payments that chase spend an average of 86 hours a year chasing. That is more than two working weeks spent asking for money already earned.\n\n"
+            "Example only: a UK trades firm sends 80 invoices a month, and creating, sending and chasing each one takes 10 minutes. That is about 13 hours a month. If half of that is automated, about 6 to 7 hours come back monthly, and reminders go out on schedule instead of when someone remembers."
+        ),
+        "what_changes": (
+            "Leads, bookings, invoices and review requests move on their own. Your team handles the human parts: the work itself, the exceptions, the decisions.\n\n"
+            "Nothing falls through the cracks, because the next step is automatic and visible. If a payment is late, a form is incomplete or a tool is down, it lands on one list for a person to check, with a record of every reminder already sent."
+        ),
+        "cta_text": "Tell me which chasing job eats your week",
+        "deliverables": [
+            ("A map of the current process", "How the work happens today, which tools are involved, and where a person still needs to sign off."),
+            ("Reminders and follow-ups on schedule", "Payment reminders, booking confirmations, review requests and follow-ups that go out on time, every time."),
+            ("Handovers without the chasing", "New enquiries, jobs and documents land with the right person automatically, with the details attached."),
+            ("A clear list when something needs a human", "Late payments, incomplete forms and failed steps in one place to check. Nothing fails silently."),
+            ("Handover notes in plain English", "How it runs, what to keep an eye on, and how to change a message or a timing later."),
+        ],
+        "process_steps": [
+            ("Walk through the real process", "We start with how your team does it today. The tools, the odd cases, who owns each step."),
+            ("Agree what done looks like", "And what should happen when an input is incomplete, because that will happen."),
+            ("Build it on your existing tools", "Connected to the systems you already pay for, with a record of every run you can check."),
+            ("Run it together first", "You watch it work on real jobs before I hand it over with notes."),
+        ],
+        "use_cases": [
+            ("For example: a UK accounting firm chasing payments", "Invoices go out late and chasing depends on who remembers. Invoices are created from finished work, polite reminders go out on schedule, and the owner sees one late list instead of awkward manual emails."),
+            ("For example: a US clinic losing patients to no-shows", "Appointment reminders are sent by hand when front desk has time, so chairs sit empty. Confirmations and reminders go out automatically, and unconfirmed slots surface early enough to fill."),
+            ("For example: a UAE real estate team working old leads", "Portal enquiries and old database contacts are followed up only when someone has a quiet day. Follow-up steps run on schedule, so no lead depends on memory."),
+        ],
+        "faqs": [
+            ("How is this different from an AI agent or a chatbot?", "This is back-office work: reminders, invoices, handovers and copying between tools. An AI agent handles the first reply to new enquiries. A chatbot answers questions from your documents. Many businesses start with one leak and add the others later."),
             ("Will this replace my team?", "No. The point is taking the repetitive steps off people so they can handle exceptions and make decisions. Fully unattended sending only happens if you explicitly ask for it."),
+            ("What if one of our tools is unreliable?", "Then we build expecting that. Safe re-runs that do not create duplicates, and somewhere to inspect the runs that failed. I will not pretend every vendor is reliable."),
+            ("Do we have to change the tools we already use?", "Usually not. I build on top of what you already run and keep what works. We replace a tool only if it is the thing leaking time or money."),
+            ("What does doing nothing cost?", "Hours every week on copying, chasing and reminding, plus the jobs that slip when someone is on leave. If your team already has spare capacity and nothing slips, automation is not your first priority and I will say so."),
         ],
         "media": [
             ("A trigger starts an AI agent, it calls your tools and APIs, and the result lands in your CRM. A person can approve before anything goes out.", "Explainer video of an automation running from a trigger through an AI agent into a CRM"),
@@ -91,277 +240,144 @@ SERVICES = {
         ],
     },
     "ai-agents": {
-        "title": "AI Agents for Daily Operations",
-        "tagline": "Agents that use your APIs, respect who is asking, and check with you before creating anything.",
+        "title": "AI Agents That Reply First and Hand Over Well",
+        "tagline": "Every enquiry answered fast, qualified simply, and passed to your team with context.",
         "description": (
-            "A chatbot that only talks is a demo. It gets useful when it can actually do things: "
-            "book something, draft a record, update a status. Using the same APIs your staff already use.\n\n"
-            "That's how I build them. The model picks an action, your backend runs it, and anything "
-            "hard to undo waits for a person to confirm first. The conversation keeps its place too, "
-            "so a booking that takes five messages doesn't reset halfway through.\n\n"
-            "Most of my portfolio is this kind of work. Operations copilots, document agents, that sort of thing. "
-            "Permissions are checked in the backend, so a driver or a customer can never trigger an admin action "
-            "just by asking nicely."
+            "The phone rings while you are on a job. A message lands at 9pm. Front desk is busy with the customer in front of them. By the time someone replies tomorrow, that enquiry has booked with whoever answered first. You already paid, in ads or reputation, to get that enquiry. Slow replies hand it to a competitor.\n\n"
+            "I build an agent that gives every enquiry a fast, clear first reply, day or night, on your website, WhatsApp, Instagram or email. It follows your rules, uses your prices and services, asks the simple qualifying questions, and offers a booking link or creates a callback task. Then it hands over to your team with the full conversation, so nobody starts from zero.\n\n"
+            "This is different from a document chatbot, which answers questions from your files, and from back-office automation, which handles reminders and invoices. This service is the first reply. Your team still handles advice, care, negotiation and complaints. Fast and human beats slow and human."
         ),
-        "cta_text": "Tell me the job you want an agent to do",
+        "costing_you": (
+            "Research published in Harvard Business Review (2011, analysing 1.25 million leads at 42 companies) found that firms contacting a web lead within an hour were nearly 7 times as likely to qualify it as firms that waited even an hour longer, and far more likely than firms that waited a day or more. That is about qualifying leads, not a promise of sales, but the direction is clear.\n\n"
+            "Example only: a US dental practice gets 40 new enquiries a month and 10 are answered late or never. At an example first visit value of 300 dollars, saving just 3 of those 10 is 900 dollars a month in first-visit revenue, before repeat visits. Say 10 enquiries a week wait until tomorrow in your business. Do that maths with your own job value."
+        ),
+        "what_changes": (
+            "Every enquiry gets an instant, clear acknowledgement with a next step. Simple questions get answered from your approved prices and services. Booking links or callback tasks are created, reminders go out, and every conversation is logged for your team.\n\n"
+            "You can see it working. Response times, bookings and handovers in a simple report, instead of leads sitting in direct messages, inboxes and missed calls with nobody owning the next step. I will not promise revenue. I will promise every enquiry gets a fast, clear next step."
+        ),
+        "cta_text": "Tell me where enquiries wait too long",
         "deliverables": [
-            ("A fixed set of actions", "Everything the agent can do is a real API call with inputs you can audit afterwards."),
-            ("Permissions tied to the user", "What the agent can see and do depends on who is signed in. Not on what the prompt says."),
-            ("Confirm before it writes", "Creates and updates show you a draft first when the action is hard to undo."),
-            ("A chat window where it fits", "Inside your admin, on a customer page, or as a small embed. Whatever suits your product."),
+            ("A fast first reply, day and night", "Website, WhatsApp, Instagram or email enquiries acknowledged in minutes, in your words and your prices."),
+            ("Simple qualifying questions", "What they need, where, and when, asked politely, so your team gets useful enquiries, not vague ones."),
+            ("Booking or callback, created for you", "A booking link offered, or a callback task created with the details, so the next step is never missing."),
+            ("Clean handover to your team", "The full conversation and summary passed over. Anything sensitive, unhappy or unusual goes to a person straight away."),
+            ("A report you can check", "Response times, bookings and handovers, so you can see enquiries being handled instead of hoping."),
         ],
         "process_steps": [
-            ("List the actions that matter", "Look up, draft, create, assign. We write down the verbs and who is allowed to use each one."),
-            ("Connect it to your backend", "Each action hits a real endpoint with the user's own credentials where we can manage it."),
-            ("Tune how it routes requests", "Common jobs take a fast, predictable path. The messy ones get the slower, smarter route."),
-            ("Test it as every role", "We log in as admin, staff and a restricted user, and try to break the boundaries on purpose."),
+            ("Agree the rules and the words", "Your services, prices, areas and what the agent may and may not say. Approved by you before it talks to anyone."),
+            ("Connect your channels", "Website chat, WhatsApp, Instagram or email, linked to your booking or customer list where you have one."),
+            ("Test with real questions", "The questions your customers actually ask, including the awkward ones, before it goes live."),
+            ("Watch the first weeks together", "We review real conversations at the start and tighten the replies until handovers are clean."),
         ],
         "use_cases": [
-            ("An assistant for your own team", "Staff ask what's open for a customer and get an answer from live data, not from a wiki page."),
-            ("Bookings drafted in chat", "The agent fills in the details, a person confirms, then it hits the database."),
-            ("Documents turned into actions", "A PDF or email comes in. A structured record, a draft letter or a task list comes out."),
+            ("For example: a US dental practice missing calls", "Calls are missed at lunch and after hours, and new patients book elsewhere. Every enquiry gets a fast first reply and a booking link, and front desk sees the full conversation in the morning."),
+            ("For example: a UK law firm paying for leads", "Intake replies tomorrow with no next step and no price guide, so paid leads cool off. Enquiries get an instant reply, simple qualifying questions and a booked call, with the details ready for the fee earner."),
+            ("For example: a Dubai real estate agent on WhatsApp", "Every buyer messages three agents at once and the first clear reply gets the viewing. Enquiries are answered in minutes with viewing options, even during viewings and after hours."),
         ],
         "faqs": [
-            ("Can the agent send email or WhatsApp on its own?", "It can if you want that. By default a person approves before anything leaves the building. Auto-sending without a check is your call to make, not a default I'd ship."),
-            ("Which model do you use?", "Whatever fits the job and your budget. OpenAI, Gemini or another provider, all behind one interface so you're not locked to a single vendor."),
-            ("Will it invent a booking that doesn't exist?", "The model can still make things up in words. But writes go through your API and your validation, and the confirm step means a bad draft never becomes a real record."),
+            ("What if it says the wrong thing to a customer?", "It only uses your approved services, prices and words, and hands over when it is unsure. We test with your real questions before launch and review real conversations in the first weeks. It will not invent prices or promises."),
+            ("My customers want a human, not a robot.", "They still get one, for advice, care and anything that matters. The agent handles the first reply and simple questions so the human conversation starts sooner, with context, instead of tomorrow."),
+            ("Can it send messages on its own?", "Yes, within the rules you approve. Anything outside those rules waits for a person. Unguarded sending is your call to make, not a default I would ship."),
+            ("Will my team cope with it, or fight it?", "It is built around how they already work. They see conversations and callback tasks in one place, and handovers arrive with a summary. No new system to babysit."),
+            ("You are overseas. What about time zones?", "The agent replies instantly in your time zone, day and night. You deal with me directly in writing, with clear updates and recorded walkthroughs. Your customers never wait on my working hours."),
         ],
         "media": [
             ("PDFs and scans go in, clean fields come out. Anything that looks off gets flagged, then the data exports to CSV, Excel, a database or an API.", "Explainer video of documents being read and checked automatically"),
         ],
     },
     "rag-ai-chatbots": {
-        "title": "Chatbots That Answer From Your Documents",
-        "tagline": "Answers pulled from your own files and pages, with the source shown.",
+        "title": "Chatbots Trained on Your Own Documents",
+        "tagline": "Correct answers from your prices, policies and guides, with human handover when unsure.",
         "description": (
-            "Generic chatbots guess, and they guess confidently. A retrieval setup works differently. "
-            "It looks up the passages from your own material first, then writes the answer from those.\n\n"
-            "I build these around your existing site or tools, with embeddings doing the lookup. "
-            "Files, web pages and transcripts go in, get indexed, and the chat shows citations so people "
-            "can check where an answer came from. Background jobs handle re-crawling and retries, so one "
-            "bad PDF doesn't take the whole index down.\n\n"
-            "If you need separate bots for separate clients, or a private version for your team, that's fine. "
-            "What I won't promise is zero wrong answers. Retrieval cuts them down a lot. It doesn't make "
-            "a language model all-knowing."
+            "Your team answers the same questions every day. Delivery times, returns, prices, how to prepare, what is included. Each answer is quick, but there are hundreds of them, and the customer who needed one answer at midnight before checkout got silence instead.\n\n"
+            "I build a chatbot that answers only from your approved documents: price lists, policies, menus, manuals and guides. It looks up the right passage first, then answers from it, and shows the source so people can check. When it is not sure, it says so and hands over to a person with the conversation attached. Update the document, and the answer updates.\n\n"
+            "This is different from an enquiry agent, which replies first and books or qualifies. This chatbot is the answer desk. And I will not promise it is always right. I will promise approved sources only, clear handover, and a weekly list of questions it could not answer, so you fix the root cause."
         ),
-        "cta_text": "Show me the documents the bot should know",
+        "costing_you": (
+            "Example only: an online store or clinic gets 300 chats and emails a month, and most ask about delivery, returns, prices or preparation. If staff spend 4 minutes on each of 180 repetitive answers, that is 12 hours a month of skilled time spent repeating the same lines.\n\n"
+            "The other cost is the buyer who just needed one answer. No answer at night often means no order in the morning, and you never hear about it."
+        ),
+        "what_changes": (
+            "Customers get clear answers in seconds, at midnight, without waking anyone up. Your team only handles the questions that need judgement, and those arrive with context instead of starting cold.\n\n"
+            "You also learn what customers keep asking. The weekly unanswered list shows which page, policy or price needs fixing, so the same question stops coming back."
+        ),
+        "cta_text": "Show me the questions your team repeats",
         "deliverables": [
-            ("Getting your content in", "Files, site pages and YouTube transcripts if you have them, all into a searchable index."),
-            ("Search plus answers", "Hybrid search over your content, then a chat response, streamed or plain."),
-            ("Replies that show their source", "Every answer points back to the passage or page it came from."),
-            ("An admin for sources", "Add, refresh or remove documents yourself. No redeploy needed."),
+            ("Answers from your documents only", "Price lists, policies, menus and guides are the source. No guessing from the open internet."),
+            ("The source shown with the answer", "Customers and staff can check where an answer came from, in one click."),
+            ("Handover when unsure", "If the documents do not cover it, the chatbot says so and passes the conversation to a person."),
+            ("Easy document updates", "Add, refresh or remove documents yourself from a simple admin. No developer needed for a price change."),
+            ("A weekly list of unanswered questions", "See what customers asked that your documents did not cover, and fix the root cause."),
         ],
         "process_steps": [
-            ("Go through your content", "What should the bot know, what must it never see, and how often does it change?"),
-            ("Index it properly", "Chunk size, metadata and the embedding model all depend on what your content actually looks like."),
-            ("Test with real questions", "The ones your team actually asks. Not a demo question picked to look good."),
-            ("Put the chat where people are", "A dashboard or an embed on your site, with basic stats on what people asked."),
+            ("Choose the documents together", "What the chatbot should know, what it must never see, and how often it changes."),
+            ("Load and organise your content", "Files, pages and guides prepared so answers point to the right passage."),
+            ("Test with real questions", "The ones your customers and team actually ask, including the ones it should refuse."),
+            ("Put the chat where people are", "On your website or store, with simple stats on what people asked."),
         ],
         "use_cases": [
-            ("A knowledge bot for your team", "Policies, runbooks and product docs in one place instead of a buried shared drive."),
-            ("Help for your support team", "Draft answers pulled from your help centre, with the source attached for a quick check."),
-            ("Questions answered on your site", "A public chat that stays inside the pages you chose to index. Nothing beyond that."),
+            ("For example: a UK online store drowning in repeat questions", "Delivery, returns and sizing questions fill the inbox all day. The chatbot answers from the store policies instantly, and staff handle only orders that need a person."),
+            ("For example: a UAE clinic with preparation questions", "Patients ask how to prepare, what it costs and what happens after, often at night. Approved answers from clinic guides go out in seconds, and medical judgement questions hand over to staff."),
+            ("For example: a US course seller with a big help library", "Students cannot find answers buried in guides, so support repeats them. The chatbot answers from the course material with the source shown, and unanswered questions show which lesson needs work."),
         ],
         "faqs": [
-            ("Can it read our private Google Drive or Notion?", "If there's an API and you grant access, yes. I won't scrape a logged-in product against its terms. We use the official export or API route."),
-            ("Do you train a custom model on our data?", "Usually not. Your content stays in an index and gets looked up when someone asks. Fine-tuning is a heavier project and only worth it when retrieval genuinely can't cover the gap."),
-            ("What happens when a document changes?", "That source gets re-indexed on refresh or on a schedule. Stale content is the usual reason these bots start answering wrong, which is why the refresh button is part of the build."),
+            ("What if it gives a wrong answer?", "It answers only from documents you approved and shows the source. When the documents do not cover a question, it hands over instead of guessing. We test with your real questions before launch, and you review the unanswered list weekly at the start."),
+            ("Do you train a model on our private data?", "Usually not. Your content stays in an index your business controls and gets looked up when someone asks. We only collect what is needed, and private client data is never used for training without a clear agreement."),
+            ("What happens when a document changes?", "That source refreshes from the admin, on demand or on a schedule. Stale content is the usual reason chatbots start answering wrong, which is why easy updates are part of the build."),
+            ("Can it read our private drive or help centre?", "If there is an official way in and you grant access, yes. I will not scrape a logged-in product against its terms. We use the proper export or connection."),
+            ("How is this different from the enquiry agent?", "This chatbot answers questions from your documents. The agent replies first to new enquiries, qualifies them and books or creates callbacks. Some businesses need one, some need both, and I will tell you which."),
         ],
         "media": [
             ("Your documents get indexed, matching passages get pulled up, and answers come with citations. No source, no answer. It can live on your website or in Slack.", "Explainer video of a chatbot answering from documents with citations"),
         ],
     },
     "api-integrations": {
-        "title": "API Integrations",
-        "tagline": "Your tools kept in sync, with retries handled, so nobody has to babysit the connection.",
+        "title": "Integrations That Stop Copy-Paste Work",
+        "tagline": "Your store, CRM, calendar, accounting and messages connected into one flow.",
         "description": (
-            "The hard part of integrations is rarely the first successful request. It's the token that "
-            "expires on a Friday, the webhook that fires twice, the rate limit you hit at the worst "
-            "moment, and two systems that disagree about what an ID means.\n\n"
-            "I connect third-party APIs to whatever you already run, or build the backend layer if there isn't one yet. "
-            "OAuth2, signed webhooks, background workers, and a clear mapping between your records and "
-            "theirs. That covers AI providers, WordPress, Shopify, Google APIs, email and SMS providers, "
-            "and Meta's social APIs. The same families you'll see in my projects.\n\n"
-            "You should be able to see the last successful sync, the last error, and replay a failed "
-            "event yourself. Without me logging into your server."
+            "Your tools should talk to each other. Your team should not be the connection. Yet orders get copied from the store into a spreadsheet, leads get re-typed into the customer list, and payments get matched to invoices by hand. That copying is where errors are born: wrong addresses, wrong amounts, missing customers.\n\n"
+            "I connect the tools you already pay for. One enquiry lands in your customer list, your inbox and your diary at the same time, with nothing re-typed. Orders sync to accounting. Status updates go to customers without manual messages. If a human moves data between apps every day, that job is ready to be connected.\n\n"
+            "The hard part is rarely the first successful connection. It is the login that expires on a Friday, the update that arrives twice, and two systems that disagree about what a customer is. I build for those cases, so you can see the last successful sync, the last error, and retry a failed item yourself."
         ),
-        "cta_text": "Tell me the two systems that should talk",
+        "costing_you": (
+            "Example only: an operations team copies order and shipment details between a store, a spreadsheet, a courier portal and accounting. At 50 orders a day and 2 minutes of copying each, that is about 100 minutes a day, roughly 33 hours a month, spent moving data that already exists.\n\n"
+            "Then come the errors. One wrong address or amount can cost a reshipment, a refund and a customer. Copy-paste looks free because the salary is already paid. It is not free."
+        ),
+        "what_changes": (
+            "Data moves once, correctly, on its own. Orders, leads, payments and bookings stay in agreement across your tools, and customers get status updates without anyone sending them by hand.\n\n"
+            "Exceptions land on one list for a human to check, instead of hiding in a spreadsheet. Your team spends its time on customers and decisions, not on being the connection between apps."
+        ),
+        "cta_text": "Tell me the two tools your team copies between",
         "deliverables": [
-            ("A proper authenticated connection", "OAuth or API keys with token refresh handled. Not a key pasted into a spreadsheet."),
-            ("Sync and webhook workers", "Events coming in and updates going out, built so retries don't create duplicates."),
-            ("A written field mapping", "How your objects line up with theirs, including the awkward optional fields."),
-            ("Failures you can see", "Logs or an admin list of failed payloads that you can inspect and retry."),
+            ("Your tools connected properly", "Secure connections to your store, customer list, calendar, accounting and messaging, set up in your accounts."),
+            ("Data that moves once, correctly", "Orders, leads and payments synced without duplicates, even when a tool retries or hiccups."),
+            ("Customer updates without manual messages", "Order and booking status sent automatically, in your words."),
+            ("One list for exceptions", "Anything that does not match lands in one place for a person to check and retry."),
+            ("A plain record of every sync", "Last success, last error, and what changed, visible without calling me."),
         ],
         "process_steps": [
-            ("Read the real API docs", "Scopes, rate limits, sandbox versus live, and whether their webhooks can be trusted."),
-            ("Agree what things mean", "What counts as a customer or an order on both sides, before any code gets written."),
-            ("Build and test in the sandbox", "Duplicate events, expired tokens, half-empty payloads. Tested, not hoped for."),
-            ("Go live with a pause button", "A way to stop the worker if the vendor has a bad day."),
+            ("Check what your tools allow", "What each tool can share, its limits, and whether its updates can be trusted. In plain words, before building."),
+            ("Agree what things mean", "What counts as a customer or an order on both sides, so records match instead of multiplying."),
+            ("Build and test the awkward cases", "Duplicate updates, expired logins and half-empty records, tested before go-live, not hoped for."),
+            ("Go live with a pause button", "A way to stop the connection if a vendor has a bad day, and restart it safely."),
         ],
         "use_cases": [
-            ("Keeping a store or CMS in sync", "WordPress or Shopify content and catalog updates without copy-paste."),
-            ("Email and WhatsApp wired in", "Providers connected to your own data, with replies threaded back where they belong."),
-            ("Swapping AI providers later", "One internal interface, so changing model providers doesn't mean rewriting the product."),
+            ("For example: a UK online store copying orders daily", "Orders are copied into accounting and a courier portal by hand, with address errors every week. Connected tools sync orders, invoices and tracking automatically, and only exceptions need a human."),
+            ("For example: a US real estate team losing portal leads", "Enquiries from property portals are re-typed into the customer list, sometimes hours later. Each enquiry lands in the list, inbox and diary at once, so follow-up starts in minutes."),
+            ("For example: a UAE clinic with separate booking and payment tools", "Bookings, payments and reminders live in different apps, so front desk reconciles them nightly. Connected, a booking creates the payment record and reminder on its own."),
         ],
         "faqs": [
-            ("The vendor has no API. Can you scrape it?", "Scraping is a last resort and it breaks. If the tool matters to your business, we push for an API or an export. I'll say no to scraping a logged-in product that forbids it."),
-            ("Do you need our production credentials on day one?", "No. Sandbox or a restricted key first. Production credentials stay in your environment or a secret manager, not in my notes."),
-            ("What if the vendor changes their payload?", "The worker should fail loudly on fields it doesn't recognise, not quietly write garbage. Versioning and a dead-letter view are part of doing this properly."),
+            ("Will this work with the tools we already pay for?", "That is the starting point. I audit what you have, keep what works and connect it. Replacing a tool only comes up if it cannot share data or keeps leaking time, and you will see why first."),
+            ("What if a tool has no proper connection option?", "Then we look for an official export or another safe route. Copying data out of a logged-in product against its terms is a last resort that breaks, and I will say no to the brittle version."),
+            ("Do you need our passwords on day one?", "No. We start with test access or a restricted key. Live credentials stay in your accounts and your settings, not in my notes."),
+            ("What happens when a vendor changes something?", "The connection should fail loudly on records it does not recognise, not quietly write wrong data. You see the failure on the exceptions list and can pause and retry."),
+            ("Who owns the connections?", "You do. Accounts and connections are set up in your name, documented in plain English, so you are not locked in to me to keep your tools talking."),
         ],
         "media": [
             ("APIs, database, admin panel, tests, and a clean handover at the end, built on the stack that fits your business.", "Explainer video of a custom software system build"),
         ],
     },
-    "custom-software-backend-systems": {
-        "title": "Custom Software and Backend Systems",
-        "tagline": "The system behind your business. APIs, admin panels and data you can trust, on your stack or the right one.",
-        "description": (
-            "Your website or app is only as trustworthy as what sits behind it. Orders, bookings, "
-            "customers, payments, staff permissions. When that layer is a pile of spreadsheets and "
-            "serverless functions, everything on top of it wobbles.\n\n"
-            "I build custom software and backend systems: data models, APIs, admin panels your team "
-            "can actually use, background jobs, file storage and integrations. And I am not tied to "
-            "one stack. I work in Python with Django, PHP with Laravel, and Node where it fits, with "
-            "React, Vue, Next.js or Nuxt on the front. If you already run one of these, I build in "
-            "yours. If you are starting fresh, we pick based on your team, your hosting and what the "
-            "system has to do, not on my favourite tool.\n\n"
-            "This is the layer under almost every project on this site. Marketplaces, ordering systems, "
-            "marketing automation, internal tools. I care about the boring parts that keep products "
-            "alive. Migrations that run cleanly. Permissions that hold. Error messages that make "
-            "sense. Backups that exist before you need them.\n\n"
-            "Already have something half-built, a prototype, or a system another developer left behind? "
-            "I can take it over, stabilise it and keep building. A rewrite is the last resort, not the "
-            "opening pitch."
-        ),
-        "cta_text": "Describe the system your business runs on today",
-        "deliverables": [
-            ("Data models that match your business", "Tables for orders, bookings, customers and payments that talk the way your team talks, with migrations that run cleanly on deploy."),
-            ("An API everything can rely on", "Auth, permissions and endpoints that behave the same way every time, for your website, app or partners."),
-            ("An admin panel your team can use", "Filters, search, inline editing and uploads. Not a raw dump of database tables."),
-            ("Background jobs and integrations", "Email, WhatsApp, payments, reports and syncs running on schedule, with failures you can see and retry."),
-            ("A deploy you can repeat", "Config from environment variables, migrations on deploy, health checks and backups. Works on your server or your cloud."),
-        ],
-        "process_steps": [
-            ("Agree on the resources", "What is a user, an order, a booking in your world, and who may read or change each part?"),
-            ("Schema first", "Models and migrations before a tangle of one-off screens."),
-            ("Build in slices you can see", "Working pieces early, tested as each role that will use them."),
-            ("Production basics", "HTTPS, backups, monitoring and a health endpoint, before real customers depend on it."),
-        ],
-        "use_cases": [
-            ("Software you charge customers for", "Accounts per customer or team, plans, subscriptions, billing and your own super-admin."),
-            ("An internal system for your operations", "Customers, jobs, staff roles and dashboards in one place instead of five spreadsheets."),
-            ("Rebuilding a fragile prototype", "The no-code or notebook setup that now needs real auth, files, payments and a database."),
-        ],
-        "faqs": [
-            ("Which stack will you build in?", "Yours, if you have one. I work across Python and Django, Laravel and PHP, and Node, with React or Vue frontends. Starting fresh, we choose on your team, hosting and budget. I will explain the trade-offs plainly instead of pushing one tool."),
-            ("Can you work on our existing system?", "Yes. I would rather extend a healthy codebase than rewrite it. Taking over and stabilising what you have is normal work for me. A rewrite only comes up if the current system cannot be made safe, and you will see why."),
-            ("Do you also build the website or app on top?", "Yes, the full system is the point. Storefront or platform, admin panel, payments and automation, one person answerable for all of it."),
-            ("Will you look after it after launch?", "Launch includes a working deploy, backups and monitoring. Ongoing support is a separate conversation, and I will not pretend unlimited operations work is included in a build quote. I also will not disappear on deploy day."),
-        ],
-        "media": [
-            ("A custom system being built and handed over. APIs, database, admin panel, tests, and a clean launch at the end, on the stack that fits the business.", "Explainer video of a custom software and backend system build"),
-        ],
-    },
-    "websites-web-platforms": {
-        "title": "Websites and Web Platforms",
-        "tagline": "Websites, marketplaces, booking systems and dashboards, built on the stack that fits your business.",
-        "description": (
-            "Some sites just need to look sharp and load fast. Others have real work to do. Vendors "
-            "signing up, customers booking, staff logging in, payments moving. The mistake is forcing "
-            "both kinds onto the same tool.\n\n"
-            "I build websites and web platforms on whatever fits. WordPress when you want to edit "
-            "everything yourself and move fast. Custom code with modern frameworks like React, Vue, "
-            "Next.js or Nuxt when the site is really a product, with accounts, dashboards and logic "
-            "behind it. Already have a site? I can take it over, fix what is slow or broken, and "
-            "extend it, instead of selling you a rebuild you did not ask for.\n\n"
-            "Content you should be able to edit stays editable in an admin panel. Forms actually send. "
-            "Pages load what is published, not last month's version. And the boring states get built "
-            "too: empty, loading, unpublished and not found, not just the happy screenshot.\n\n"
-            "One honest note. I am not a brand studio. If you need an illustration system and a design "
-            "rulebook, hire that separately. If you need a site or platform that ships, works on phones, "
-            "and does not need a developer for every typo, that is this."
-        ),
-        "cta_text": "Tell me what your site has to do, not just how it should look",
-        "deliverables": [
-            ("The pages and screens themselves", "Home, services, listings, dashboards, whatever is in scope, properly routed and working on phones."),
-            ("Accounts and roles where needed", "Vendor, customer and staff logins, each seeing only what they should."),
-            ("Booking, search and payments", "The flows that make it a platform rather than a brochure, wired to real data and real payment providers."),
-            ("Content you can edit yourself", "Text, images and listings managed from an admin panel. No deploy for a typo."),
-            ("A production launch", "Metadata, speed checks, environment config and a deploy path on your host, with a preview setup for changes."),
-        ],
-        "process_steps": [
-            ("Sitemap and the real jobs", "Which pages, which users, and what each of them has to get done. That decides WordPress versus custom, not fashion."),
-            ("Build against real data", "Real listings, real bookings, real API responses. No mock data that drifts away from reality."),
-            ("The states people skip", "Empty, loading, unpublished, failed payment and 404, all handled before launch."),
-            ("Launch checks", "Phone widths, metadata, forms, speed, and a pass over everything a visitor can click."),
-        ],
-        "use_cases": [
-            ("A marketplace or booking site", "Vendors join, customers search and book, payments and commissions handled, and you stay in control from one admin."),
-            ("A business site that has to convert", "Services, proof and enquiry forms on WordPress or custom code, fast enough that visitors stay."),
-            ("A dashboard for your product or team", "Logged-in screens on top of your data. Queues, reports, chat, content tools."),
-        ],
-        "faqs": [
-            ("WordPress or custom code, which do you recommend?", "Whichever your business can run. WordPress is great for content sites you edit often. Custom code earns its keep when there are accounts, bookings, payments or rules a plugin cannot express. I work in both and will tell you which fits, even when the answer is the cheaper one."),
-            ("Can you take over our existing site?", "Yes, that is common. I audit what is there, fix speed and breakage first, then extend it. A rebuild only comes up if the current site cannot be made safe or fast, and you will see the evidence."),
-            ("Do you design from a blank file?", "I build a clear layout and a consistent look, and I am happy working from your Figma designs. What I will not do is invent a full brand identity inside an engineering project."),
-            ("Will I be able to update it myself?", "That is the point. Text, images and listings live in an admin panel. If an edit needs me, that is a design failure on my side."),
-        ],
-        "media": [
-            ("A custom website or platform being built and handed over. Real backend, real content editing, tests, and a clean launch at the end.", "Explainer video of a custom website and platform build"),
-        ],
-    },
-    "online-stores-ecommerce": {
-        "title": "Online Stores and E-commerce Systems",
-        "tagline": "A store your customers can buy from and you can actually run, whatever it is built on.",
-        "description": (
-            "Plenty of stores look fine and still leak orders. Checkout asks too much, cash on delivery "
-            "is handled over WhatsApp, stock lives in a spreadsheet, and nobody can say what an order "
-            "really earned after courier and packaging costs.\n\n"
-            "I build and fix complete store systems, and the platform is your choice, not a limit. "
-            "Shopify if that suits you, WooCommerce on WordPress if you want control of your site, or a "
-            "custom-coded store when your products, pricing or delivery rules do not fit a template. "
-            "Already have a store on one of these? I work with what you have. No forced rebuild, no "
-            "migration just because I prefer another stack.\n\n"
-            "The system covers the whole run. Storefront and product pages, checkout with card payments "
-            "and cash on delivery, order confirmation, stock, customers and reports in one admin view, "
-            "plus the unglamorous parts that quietly cost sales: slow pages, broken redirects, missing "
-            "alt text and metadata across a big catalog. Those I can audit and fix in bulk, with your "
-            "approval before anything writes to your live store.\n\n"
-            "To be clear, technical fixes are not a rankings package. I will not promise positions or "
-            "revenue. What you get is a store that is easy to buy from, easy to run, and honest about "
-            "where every order stands."
-        ),
-        "cta_text": "Tell me what you sell and where your store runs today",
-        "deliverables": [
-            ("A storefront that sells without friction", "Product pages, search and checkout that work properly on a phone, where most of your customers are."),
-            ("Payments and cash on delivery", "Card payments, COD confirmation and the order flow around them, set up so fake and duplicate orders stay rare."),
-            ("Orders, stock and customers in one place", "One admin view for the daily run. No spreadsheet on the side, no orders hiding in chat threads."),
-            ("Reports that show real margins", "Delivery, packaging and payment costs counted, so you can see what an order actually earned."),
-            ("SEO and speed fixes, in bulk", "Redirects, schema, alt text, titles and slow templates found across the catalog and fixed after your sign-off, then re-checked on a schedule."),
-        ],
-        "process_steps": [
-            ("Look at what you have", "Your current store, or your product list if you are starting fresh. Platform, catalog, payments, and where orders get stuck."),
-            ("Agree the right setup", "Stay on Shopify or WooCommerce, fix what is there, or build custom. I will say plainly which one your business actually needs."),
-            ("Build and connect", "Storefront, checkout, payments, admin and any automation around orders and customer messages."),
-            ("Launch and keep watch", "Checks before go-live, then scheduled re-checks so broken pages and blank fields show up early."),
-        ],
-        "use_cases": [
-            ("A Shopify store that needs more than a theme", "Custom checkout rules, order handling, bulk SEO fixes and automation, without leaving Shopify."),
-            ("WooCommerce that has outgrown its plugins", "Speed, checkout and admin cleaned up on WordPress, or a custom layer where plugins keep fighting each other."),
-            ("Products a template cannot handle", "Odd pricing, bundles, delivery zones or approval steps. A custom store built around how you actually sell."),
-        ],
-        "faqs": [
-            ("My store is already on Shopify or WordPress. Do I have to move?", "No. I work on Shopify, WooCommerce and WordPress stores as they are, and on custom-coded stores too. Moving platforms only comes up if the current one genuinely cannot do what you need, and I will show you why before suggesting it."),
-            ("Can you build a store from scratch instead?", "Yes. If you have products and no store yet, we pick the platform together based on your catalog, budget and how much control you want. Sometimes that is Shopify, sometimes WooCommerce, sometimes custom code."),
-            ("Will the SEO work get me to page one?", "I will not sell it that way. Fixing redirects, schema, alt text and speed removes technical blockers and makes your store easier to crawl. Rankings also depend on content, links and competition, which nobody honest can guarantee."),
-            ("Can fixes go live without asking me first?", "Only if you ask for that. The default is a review list you approve. Software writing to a live catalog unattended is your decision to make."),
-        ],
-        "media": [
-            ("A store audit in action. Issues across the catalog get found and sorted by priority, approved fixes like redirects, schema, alt text and metadata get applied, then the store keeps being watched on a schedule.", "Explainer video of a store audit and bulk fix workflow"),
-        ],
-    },
 }
-
 
 PROJECTS = {
     "ai-lead-generation-platform": {

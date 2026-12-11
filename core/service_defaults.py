@@ -19,7 +19,7 @@ DEFAULT_SERVICES = [
         ),
         "icon": "account_tree",
         "cta_text": "Tell me the workflow you want off your plate",
-        "tech_stack": ["Workflow tools", "Custom code", "REST APIs", "Webhooks", "Background jobs"],
+        "tech_stack": ["Reminders", "Follow-ups", "Invoices", "Handovers"],
         "order": 4,
         "is_published": True,
         "deliverables": [
@@ -119,7 +119,7 @@ DEFAULT_SERVICES = [
         "description": "Placeholder, replaced by humanized copy below.",
         "icon": "campaign",
         "cta_text": "Tell me about your pages and what you sell",
-        "tech_stack": ["Meta Graph API", "LinkedIn API", "AI content", "Scheduling", "Auto replies"],
+        "tech_stack": ["Facebook", "Instagram", "LinkedIn", "Scheduled posts", "Auto replies"],
         "order": 0,
         "is_published": True,
         "deliverables": [{"order": i, "title": "Placeholder", "description": "Placeholder."} for i in range(5)],
@@ -143,7 +143,7 @@ DEFAULT_SERVICES = [
         ),
         "icon": "smart_toy",
         "cta_text": "Describe the job you want an agent to do",
-        "tech_stack": ["OpenAI", "Gemini", "Tool calling", "Your existing backend", "Permissions"],
+        "tech_stack": ["WhatsApp", "Instagram", "Email", "Booking links"],
         "order": 5,
         "is_published": True,
         "deliverables": [
@@ -252,7 +252,7 @@ DEFAULT_SERVICES = [
         ),
         "icon": "manage_search",
         "cta_text": "Show me the documents the bot should know",
-        "tech_stack": ["Embeddings", "Vector search", "Citations", "Your website or Slack", "Document sync"],
+        "tech_stack": ["Your documents", "Source shown", "Human handover"],
         "order": 6,
         "is_published": True,
         "deliverables": [
@@ -361,7 +361,7 @@ DEFAULT_SERVICES = [
         ),
         "icon": "api",
         "cta_text": "List the two systems that should talk",
-        "tech_stack": ["REST APIs", "OAuth", "Webhooks", "Background workers", "Retries and logs"],
+        "tech_stack": ["Store", "Customer list", "Calendar", "Accounting"],
         "order": 7,
         "is_published": True,
         "deliverables": [
@@ -470,7 +470,7 @@ DEFAULT_SERVICES = [
         ),
         "icon": "settings_suggest",
         "cta_text": "Send the API you wish you had",
-        "tech_stack": ["Python and Django", "Laravel and PHP", "Node.js", "REST APIs", "PostgreSQL and MySQL", "Admin panels"],
+        "tech_stack": ["Customers and bookings", "Admin panels", "Payments", "Reports"],
         "order": 3,
         "is_published": True,
         "deliverables": [
@@ -580,7 +580,7 @@ DEFAULT_SERVICES = [
         ),
         "icon": "language",
         "cta_text": "Share the pages that have to exist at launch",
-        "tech_stack": ["WordPress", "Custom code", "React and Vue", "Marketplaces", "Booking systems", "Dashboards"],
+        "tech_stack": ["WordPress", "Custom code", "Booking", "Dashboards"],
         "order": 2,
         "is_published": True,
         "deliverables": [
@@ -692,7 +692,7 @@ DEFAULT_SERVICES = [
         ),
         "icon": "storefront",
         "cta_text": "Send a store URL and the issues you already see",
-        "tech_stack": ["Shopify", "WooCommerce", "WordPress", "Custom stores", "Payments and COD", "SEO and speed"],
+        "tech_stack": ["Shopify", "WooCommerce", "Custom stores", "Payments and COD"],
         "order": 1,
         "is_published": True,
         "deliverables": [
@@ -795,7 +795,7 @@ for _payload in DEFAULT_SERVICES:
     _copy = _HUMANIZED_SERVICES.get(_payload["slug"])
     if not _copy:
         continue
-    for _field in ("title", "tagline", "description", "cta_text"):
+    for _field in ("title", "tagline", "description", "costing_you", "what_changes", "cta_text"):
         _payload[_field] = _copy[_field]
     for _key, _fields in (
         ("deliverables", ("title", "description")),
@@ -843,6 +843,13 @@ def seed_services(apps=None, *, overwrite=True) -> dict:
             "order": payload["order"],
             "is_published": payload["is_published"],
         }
+        # Old data migrations call this with a historical Service model
+        # that predates costing_you / what_changes. Only send fields
+        # the model in hand actually has.
+        field_names = {field.name for field in Service._meta.get_fields()}
+        for extra in ("costing_you", "what_changes"):
+            if extra in field_names:
+                defaults[extra] = payload.get(extra, "")
         existing = Service.objects.filter(slug=payload["slug"]).first()
         if existing and not overwrite:
             skipped += 1
@@ -866,6 +873,11 @@ def seed_services(apps=None, *, overwrite=True) -> dict:
                     order=item["order"],
                     defaults=item_defaults,
                 )
+            # Drop stale rows beyond the current copy, so a shorter
+            # list never leaves old items showing on the page.
+            Model.objects.filter(
+                service=service, order__gte=len(children[key])
+            ).delete()
 
     return {
         "created": created,
