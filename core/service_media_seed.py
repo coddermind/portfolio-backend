@@ -13,16 +13,16 @@ from django.db import transaction
 
 SEED_MEDIA_DIR = Path(__file__).resolve().parent / "seed_media"
 
-# Voiced explainer videos are served from the frontend; see migrations 0016-0017.
+# Voiced explainer videos are served from the frontend; see migrations 0016-0019.
 VOICED_VIDEO_URLS = {
-    ("online-stores-ecommerce", 0): "https://muhammadabrar.com/videos/services/online-stores-ecommerce-voiced-v2.mp4",
-    ("websites-web-platforms", 0): "https://muhammadabrar.com/videos/services/websites-web-platforms-voiced-v2.mp4",
-    ("custom-software-backend-systems", 0): "https://muhammadabrar.com/videos/services/custom-software-backend-systems-voiced-v2.mp4",
-    ("ai-automation", 0): "https://muhammadabrar.com/videos/services/ai-automation-voiced-v2.mp4",
-    ("ai-automation", 1): "https://muhammadabrar.com/videos/services/ai-automation-documents-voiced-v2.mp4",
-    ("ai-agents", 0): "https://muhammadabrar.com/videos/services/ai-agents-voiced-v2.mp4",
-    ("rag-ai-chatbots", 0): "https://muhammadabrar.com/videos/services/rag-ai-chatbots-voiced-v2.mp4",
-    ("api-integrations", 0): "https://muhammadabrar.com/videos/services/api-integrations-voiced-v2.mp4",
+    ("online-stores-ecommerce", 0): "https://muhammadabrar.com/videos/services/online-stores-ecommerce-voiced-v3.mp4",
+    ("websites-web-platforms", 0): "https://muhammadabrar.com/videos/services/websites-web-platforms-voiced-v3.mp4",
+    ("custom-software-backend-systems", 0): "https://muhammadabrar.com/videos/services/custom-software-backend-systems-voiced-v3.mp4",
+    ("ai-automation", 0): "https://muhammadabrar.com/videos/services/ai-automation-voiced-v3.mp4",
+    ("ai-automation", 1): "https://muhammadabrar.com/videos/services/ai-automation-documents-voiced-v3.mp4",
+    ("ai-agents", 0): "https://muhammadabrar.com/videos/services/ai-agents-voiced-v3.mp4",
+    ("rag-ai-chatbots", 0): "https://muhammadabrar.com/videos/services/rag-ai-chatbots-voiced-v3.mp4",
+    ("api-integrations", 0): "https://muhammadabrar.com/videos/services/api-integrations-voiced-v3.mp4",
 }
 
 SEED_SERVICE_MEDIA = [
