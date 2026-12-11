@@ -86,11 +86,18 @@ python manage.py createsuperuser
 
 ---
 
-## Step 7 — Seed Initial Data (Optional)
+## Step 7 — Seed Initial Data (Optional, fresh installs only)
+
+On a brand-new, empty database only:
 
 ```bash
-python manage.py populate_initial_content --force
+python manage.py populate_initial_content
 ```
+
+> **Warning:** never run this with `--force` on a live site. `--force`
+> deletes all existing skills, education, hero metrics, social links and
+> projects, then reseeds them from `core/content_defaults.py`. Live content
+> is managed in the admin panel, not by reseeding.
 
 ---
 
