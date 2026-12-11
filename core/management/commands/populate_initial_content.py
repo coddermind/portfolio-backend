@@ -83,14 +83,14 @@ class Command(BaseCommand):
         stats = seed_services()
         self.stdout.write(
             self.style.SUCCESS(
-                f"Services ready — {stats['created']} created, "
+                f"Services ready, {stats['created']} created, "
                 f"{stats['updated']} updated, {stats['total']} total."
             )
         )
         media_stats = seed_service_media()
         self.stdout.write(
             self.style.SUCCESS(
-                "Service media — "
+                "Service media, "
                 f"{media_stats['covers_set']} covers set, "
                 f"{media_stats['covers_skipped']} covers kept, "
                 f"{media_stats['media_created']} gallery files added, "

@@ -60,7 +60,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Projects ready — {created_count} created, {updated_count} updated, "
+                f"Projects ready, {created_count} created, {updated_count} updated, "
                 f"{len(DEFAULT_PROJECTS)} total."
             )
         )

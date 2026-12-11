@@ -43,7 +43,7 @@ DEFAULT_SKILLS = [
 
 DEFAULT_EDUCATION = [
     {
-        "period": "2023—2027",
+        "period": "2023-2027",
         "institution": "NASTP NIIT University",
         "degree": "BS Computer Science",
         "specialization": "Artificial Intelligence",
@@ -90,7 +90,7 @@ DEFAULT_PROJECTS = [
         "year": 2026,
         "category": "AI Agents",
         "short_description": "A Django-based document intelligence system that reads dental billing documents, detects denied procedures automatically, and drafts professional appeal letters.",
-        "full_description": "A Django-based document intelligence system that reads dental billing documents — EOPs, EOBs, pre-treatments — detects denied procedures automatically, and drafts professional appeal letters without human intervention.",
+        "full_description": "A Django-based document intelligence system that reads dental billing documents, EOPs, EOBs, pre-treatments, detects denied procedures automatically, and drafts professional appeal letters without human intervention.",
         "tags": ["DJANGO", "GEMINI API", "DOCUMENT AI"],
         "goal": "Dental offices spend countless manual hours reading dense, unstructured EOB and EOP documents. Identifying specific denied procedure codes, cross-referencing patient data, and manually writing customized appeal letters creates a massive administrative bottleneck.",
         "result": "I engineered a specialized AI pipeline that ingests raw documents, uses vision-language models to extract structured tabular data from messy PDFs, flags denials against a rules engine, and instructs an LLM to draft context-aware, medically relevant appeal letters.",
@@ -281,3 +281,22 @@ DEFAULT_PROJECTS = [
         "order": 6,
     },
 ]
+
+
+# Human-written copy overrides, shared with migration 0012.
+from core.humanized_copy import EDUCATION_DESCRIPTION as _EDU_DESC
+from core.humanized_copy import PROJECTS as _HUMANIZED_PROJECTS
+
+for _item in DEFAULT_EDUCATION:
+    _item["period"] = _item["period"].replace("\u2014", "-").replace("\u2013", "-")
+    _item["description"] = _EDU_DESC
+
+_SLUG_ALIASES = {
+    "voice-enabled-event-booking": "voice-enabled-event-booking-system",
+    "ai-knowledge-base": "ai-knowledge-base-chatbot-platform",
+}
+
+for _project in DEFAULT_PROJECTS:
+    _copy = _HUMANIZED_PROJECTS.get(_SLUG_ALIASES.get(_project["slug"], _project["slug"]))
+    if _copy:
+        _project.update(_copy)

@@ -1,0 +1,375 @@
+"""Humanized public copy. Single source for seed defaults and the
+0012 data migration, so fresh installs and the live database match."""
+
+
+SERVICES = {
+    "ai-automation": {
+        "title": "Workflow Automation",
+        "tagline": "The copy-paste work your team does every day, done by a system instead.",
+        "description": (
+            "A lot of teams lose hours moving data between tools by hand. Exporting a CSV here, "
+            "updating a spreadsheet there, checking three dashboards to find out where something stands. "
+            "It works, until someone is on leave or a file changes shape.\n\n"
+            "I build automations on top of the tools you already use. Scheduled jobs, webhook flows, "
+            "document intake. Where a person should still approve something before it goes out, "
+            "that step stays in. You just stop doing the boring parts around it.\n\n"
+            "What you get is a pipeline you can actually run and watch. If an API is down or an input "
+            "comes in messy, it tells you instead of failing quietly overnight."
+        ),
+        "cta_text": "Tell me which workflow you want off your plate",
+        "deliverables": [
+            ("A map of the current process", "How the work happens today, which tools are involved, and where a person still needs to sign off."),
+            ("The automation itself", "A scheduled or event-driven pipeline that moves the data and kicks off the next step."),
+            ("Retries and error alerts", "When a job fails, you see it clearly. Nothing dies silently at 2am."),
+            ("Handover notes", "How to run it, what to keep an eye on, and how to change a template or a destination later."),
+        ],
+        "process_steps": [
+            ("Walk through the real process", "We start with how your team does it today. The tools, the odd edge cases, who owns each step."),
+            ("Agree what done looks like", "And what should happen when an input is incomplete, because that will happen."),
+            ("Build it against the live APIs", "The real systems, with logging, so you can see every run."),
+            ("Run it together first", "You watch it work on real data before I hand it over with notes."),
+        ],
+        "use_cases": [
+            ("Intake that used to sit in an inbox", "Forms, documents and leads land in a proper queue instead of someone's email."),
+            ("Status updates without the spreadsheet", "Changes flow from the source into Slack, email or a dashboard on their own."),
+            ("Publishing without copy-paste", "Approved content goes to WordPress, your CMS or social accounts without a manual hop in between."),
+        ],
+        "faqs": [
+            ("Do I need n8n, or do you write this in Django?", "Either works. Simple visual flows are fine in n8n. If it needs a real data model, permissions or a long-running worker, Django is the better home. I'll tell you which fits your workflow, I don't push a favourite tool."),
+            ("What if one of our tools has a flaky API?", "Then we build expecting that. Retries, safe re-runs that don't create duplicates, and somewhere to inspect the runs that failed. I won't pretend every vendor API is reliable."),
+            ("Will this replace my team?", "No. The point is taking the repetitive steps off people so they can handle exceptions and make decisions. Fully unattended sending only happens if you explicitly ask for it."),
+        ],
+        "media": [
+            ("A trigger starts an AI agent, it calls your tools and APIs, and the result lands in your CRM. A person can approve before anything goes out. Built in n8n or Python.", "Explainer video of an automation running from a trigger through an AI agent into a CRM"),
+            ("PDFs and scans go in, clean fields come out. Anything that looks off gets flagged, then the data exports to CSV, Excel, a database or an API.", "Explainer video of documents being read and checked automatically"),
+        ],
+    },
+    "ai-agents": {
+        "title": "AI Agents for Daily Operations",
+        "tagline": "Agents that use your APIs, respect who is asking, and check with you before creating anything.",
+        "description": (
+            "A chatbot that only talks is a demo. It gets useful when it can actually do things: "
+            "book something, draft a record, update a status. Using the same APIs your staff already use.\n\n"
+            "That's how I build them. The model picks an action, your backend runs it, and anything "
+            "hard to undo waits for a person to confirm first. The conversation keeps its place too, "
+            "so a booking that takes five messages doesn't reset halfway through.\n\n"
+            "Most of my portfolio is this kind of work. Operations copilots, document agents, that sort of thing. "
+            "Permissions are checked in the backend, so a driver or a customer can never trigger an admin action "
+            "just by asking nicely."
+        ),
+        "cta_text": "Tell me the job you want an agent to do",
+        "deliverables": [
+            ("A fixed set of actions", "Everything the agent can do is a real API call with inputs you can audit afterwards."),
+            ("Permissions tied to the user", "What the agent can see and do depends on who is signed in. Not on what the prompt says."),
+            ("Confirm before it writes", "Creates and updates show you a draft first when the action is hard to undo."),
+            ("A chat window where it fits", "Inside your admin, on a customer page, or as a small embed. Whatever suits your product."),
+        ],
+        "process_steps": [
+            ("List the actions that matter", "Look up, draft, create, assign. We write down the verbs and who is allowed to use each one."),
+            ("Connect it to your backend", "Each action hits a real endpoint with the user's own credentials where we can manage it."),
+            ("Tune how it routes requests", "Common jobs take a fast, predictable path. The messy ones get the slower, smarter route."),
+            ("Test it as every role", "We log in as admin, staff and a restricted user, and try to break the boundaries on purpose."),
+        ],
+        "use_cases": [
+            ("An assistant for your own team", "Staff ask what's open for a customer and get an answer from live data, not from a wiki page."),
+            ("Bookings drafted in chat", "The agent fills in the details, a person confirms, then it hits the database."),
+            ("Documents turned into actions", "A PDF or email comes in. A structured record, a draft letter or a task list comes out."),
+        ],
+        "faqs": [
+            ("Can the agent send email or WhatsApp on its own?", "It can if you want that. By default a person approves before anything leaves the building. Auto-sending without a check is your call to make, not a default I'd ship."),
+            ("Which model do you use?", "Whatever fits the job and your budget. OpenAI, Gemini or another provider, all behind one interface so you're not locked to a single vendor."),
+            ("Will it invent a booking that doesn't exist?", "The model can still make things up in words. But writes go through your API and your validation, and the confirm step means a bad draft never becomes a real record."),
+        ],
+        "media": [
+            ("PDFs and scans go in, clean fields come out. Anything that looks off gets flagged, then the data exports to CSV, Excel, a database or an API.", "Explainer video of documents being read and checked automatically"),
+        ],
+    },
+    "rag-ai-chatbots": {
+        "title": "Chatbots That Answer From Your Documents",
+        "tagline": "Answers pulled from your own files and pages, with the source shown.",
+        "description": (
+            "Generic chatbots guess, and they guess confidently. A retrieval setup works differently. "
+            "It looks up the passages from your own material first, then writes the answer from those.\n\n"
+            "I build these on Django with embeddings. FAISS is what I used in the projects on this site. "
+            "Files, web pages and transcripts go in, get indexed, and the chat shows citations so people "
+            "can check where an answer came from. Background jobs handle re-crawling and retries, so one "
+            "bad PDF doesn't take the whole index down.\n\n"
+            "If you need separate bots for separate clients, or a private version for your team, that's fine. "
+            "What I won't promise is zero wrong answers. Retrieval cuts them down a lot. It doesn't make "
+            "a language model all-knowing."
+        ),
+        "cta_text": "Show me the documents the bot should know",
+        "deliverables": [
+            ("Getting your content in", "Files, site pages and YouTube transcripts if you have them, all into a searchable index."),
+            ("Search plus answers", "Hybrid search over your content, then a chat response, streamed or plain."),
+            ("Replies that show their source", "Every answer points back to the passage or page it came from."),
+            ("An admin for sources", "Add, refresh or remove documents yourself. No redeploy needed."),
+        ],
+        "process_steps": [
+            ("Go through your content", "What should the bot know, what must it never see, and how often does it change?"),
+            ("Index it properly", "Chunk size, metadata and the embedding model all depend on what your content actually looks like."),
+            ("Test with real questions", "The ones your team actually asks. Not a demo question picked to look good."),
+            ("Put the chat where people are", "A dashboard or an embed on your site, with basic stats on what people asked."),
+        ],
+        "use_cases": [
+            ("A knowledge bot for your team", "Policies, runbooks and product docs in one place instead of a buried shared drive."),
+            ("Help for your support team", "Draft answers pulled from your help centre, with the source attached for a quick check."),
+            ("Questions answered on your site", "A public chat that stays inside the pages you chose to index. Nothing beyond that."),
+        ],
+        "faqs": [
+            ("Can it read our private Google Drive or Notion?", "If there's an API and you grant access, yes. I won't scrape a logged-in product against its terms. We use the official export or API route."),
+            ("Do you train a custom model on our data?", "Usually not. Your content stays in an index and gets looked up when someone asks. Fine-tuning is a heavier project and only worth it when retrieval genuinely can't cover the gap."),
+            ("What happens when a document changes?", "That source gets re-indexed on refresh or on a schedule. Stale content is the usual reason these bots start answering wrong, which is why the refresh button is part of the build."),
+        ],
+        "media": [
+            ("Your documents get indexed, matching passages get pulled up, and answers come with citations. No source, no answer. It can live on your website or in Slack.", "Explainer video of a chatbot answering from documents with citations"),
+        ],
+    },
+    "api-integrations": {
+        "title": "API Integrations",
+        "tagline": "Your tools kept in sync, with retries handled, so nobody has to babysit the connection.",
+        "description": (
+            "The hard part of integrations is rarely the first successful request. It's the token that "
+            "expires on a Friday, the webhook that fires twice, the rate limit you hit at the worst "
+            "moment, and two systems that disagree about what an ID means.\n\n"
+            "I connect third-party APIs to a Django backend, or something similar if that's what you run. "
+            "OAuth2, signed webhooks, background workers, and a clear mapping between your records and "
+            "theirs. That covers AI providers, WordPress, Shopify, Google APIs, email and SMS providers, "
+            "and Meta's social APIs. The same families you'll see in my projects.\n\n"
+            "You should be able to see the last successful sync, the last error, and replay a failed "
+            "event yourself. Without me logging into your server."
+        ),
+        "cta_text": "Tell me the two systems that should talk",
+        "deliverables": [
+            ("A proper authenticated connection", "OAuth or API keys with token refresh handled. Not a key pasted into a spreadsheet."),
+            ("Sync and webhook workers", "Events coming in and updates going out, built so retries don't create duplicates."),
+            ("A written field mapping", "How your objects line up with theirs, including the awkward optional fields."),
+            ("Failures you can see", "Logs or an admin list of failed payloads that you can inspect and retry."),
+        ],
+        "process_steps": [
+            ("Read the real API docs", "Scopes, rate limits, sandbox versus live, and whether their webhooks can be trusted."),
+            ("Agree what things mean", "What counts as a customer or an order on both sides, before any code gets written."),
+            ("Build and test in the sandbox", "Duplicate events, expired tokens, half-empty payloads. Tested, not hoped for."),
+            ("Go live with a pause button", "A way to stop the worker if the vendor has a bad day."),
+        ],
+        "use_cases": [
+            ("Keeping a store or CMS in sync", "WordPress or Shopify content and catalog updates without copy-paste."),
+            ("Email and WhatsApp wired in", "Providers connected to your own data, with replies threaded back where they belong."),
+            ("Swapping AI providers later", "One internal interface, so changing model providers doesn't mean rewriting the product."),
+        ],
+        "faqs": [
+            ("The vendor has no API. Can you scrape it?", "Scraping is a last resort and it breaks. If the tool matters to your business, we push for an API or an export. I'll say no to scraping a logged-in product that forbids it."),
+            ("Do you need our production credentials on day one?", "No. Sandbox or a restricted key first. Production credentials stay in your environment or a secret manager, not in my notes."),
+            ("What if the vendor changes their payload?", "The worker should fail loudly on fields it doesn't recognise, not quietly write garbage. Versioning and a dead-letter view are part of doing this properly."),
+        ],
+        "media": [
+            ("Django and DRF APIs, PostgreSQL, a Next.js or Nuxt frontend, tests, and a clean handover at the end.", "Explainer video of a custom Django API with a Next.js or Nuxt website"),
+        ],
+    },
+    "django-backend-development": {
+        "title": "Django Backends",
+        "tagline": "APIs, admin and data models you can still change six months later.",
+        "description": (
+            "Your frontend is only as trustworthy as the API behind it. I build backends in Django and "
+            "Django REST Framework. Auth, permissions, background jobs, file storage, and an admin panel "
+            "that someone non-technical on your team can actually use.\n\n"
+            "This sits under almost every project on this site. Public JSON APIs, a proper admin, Postgres, "
+            "media on object storage. Cloudflare R2 is what this site runs on. I care about the boring "
+            "parts that keep products alive. Migrations that run cleanly. Error messages that make sense. "
+            "Seed scripts that don't wipe customer data.\n\n"
+            "Already have a Next.js or Nuxt app talking to a pile of serverless functions? I can put a "
+            "proper data model underneath it."
+        ),
+        "cta_text": "Describe the API you wish you had",
+        "deliverables": [
+            ("Data models and migrations", "Tables that match how your business talks, with migrations that run on deploy."),
+            ("A REST API your frontend can rely on", "Auth, permissions and endpoints that behave the same way every time."),
+            ("An admin your team can use", "Filters, inline editing and media uploads. Not a raw dump of database tables."),
+            ("Something you can deploy", "Gunicorn or similar, config from environment variables, migrations on deploy. Works on Coolify or plain Docker."),
+        ],
+        "process_steps": [
+            ("Agree on the resources", "What is a user, a project, an order in your world? And who may read or change each field?"),
+            ("Schema first", "Models and migrations before a tangle of one-off views."),
+            ("Storage and background jobs", "Media, email and scheduled work, using the host you already have."),
+            ("Production basics", "CORS, HTTPS behind the proxy, and a health endpoint your host can ping."),
+        ],
+        "use_cases": [
+            ("An API for your JavaScript frontend", "Next.js or Nuxt talks to a versioned Django API instead of holding business logic in the browser."),
+            ("An admin for daily operations", "Your team publishes content, reviews messages or manages catalog data without waiting for a deploy."),
+            ("Rebuilding a fragile prototype", "The notebook or no-code setup that now needs real auth, files and a database."),
+        ],
+        "faqs": [
+            ("Can you work on our existing Django app?", "Yes. I'd rather extend a healthy codebase than rewrite it. A rewrite only comes up if the current app can't be migrated safely."),
+            ("Do you use Django Ninja or FastAPI instead?", "Django with DRF is my default because the admin, auth and ORM come with it. FastAPI is fine for a narrow service if that's already your stack."),
+            ("Will you look after the server after launch?", "Launch includes a working deploy setup. Ongoing support is a separate conversation. I won't disappear on deploy day, and I also won't pretend unlimited operations work is included in a build quote."),
+        ],
+        "media": [
+            ("Django and DRF APIs, PostgreSQL, a Next.js or Nuxt frontend, tests, and a clean handover at the end.", "Explainer video of a custom Django API with a Next.js or Nuxt website"),
+        ],
+    },
+    "nextjs-nuxt-websites": {
+        "title": "Next.js and Nuxt Websites",
+        "tagline": "Websites and dashboards that talk to a real backend, with content you can edit yourself.",
+        "description": (
+            "I build Next.js and Nuxt frontends for sites that have to do something. Case studies, "
+            "dashboards, chat or voice widgets, admin screens sitting on top of a Django API.\n\n"
+            "This site is built that way. A JavaScript frontend, JSON from the backend, media from "
+            "object storage. I pay attention to loading what's actually published, clean URLs by slug, "
+            "and not hard-coding text that you should be able to edit in an admin panel.\n\n"
+            "One honest note. I'm not a brand studio. If you need an illustration system and a design "
+            "rulebook, hire that separately. If you need a sharp site that ships against an API and "
+            "doesn't need a rebuild for every typo, that's this."
+        ),
+        "cta_text": "Tell me which pages have to exist at launch",
+        "deliverables": [
+            ("The pages themselves", "Home, services, project detail, and whatever else is in scope, all properly routed."),
+            ("Content from the backend", "Text and media come from your admin, so edits don't need a deploy every time."),
+            ("Forms that actually send", "Contact or intake forms wired to the backend, with validation and some spam protection."),
+            ("A production build", "API address from environment config, a preview setup, and a deploy path on your host."),
+        ],
+        "process_steps": [
+            ("Sitemap and components", "Which pages, which blocks, and what comes from the CMS versus what's fixed."),
+            ("Build against the real API", "The frontend uses the same JSON the public API returns. No mock data that drifts away from reality."),
+            ("The states people skip", "Empty, loading, unpublished and 404. Not just the happy screenshot."),
+            ("Launch checks", "Metadata, production settings, and a pass over the phone widths your visitors actually use."),
+        ],
+        "use_cases": [
+            ("A portfolio or agency site", "Services and work managed from an admin panel, not a folder of files only you can edit."),
+            ("A product dashboard", "Logged-in screens on top of your API. Queues, chat, content tools."),
+            ("A new face for an existing API", "A public Next.js or Nuxt layer without touching the backend underneath."),
+        ],
+        "faqs": [
+            ("Next.js or Nuxt, which do you recommend?", "Whichever your team can maintain. I work in both. With a Django backend and no strong preference, either is fine. We pick based on hosting and any code you already have."),
+            ("Do you design from a blank file?", "I can build a clear layout and a consistent look. If you have Figma designs, even better. What I won't do is invent a full brand identity inside an engineering project."),
+            ("Can it be a static export?", "Some pages can. Anything that has to reflect what's published in your admin needs to fetch at runtime or refresh often. Otherwise your edits won't show up."),
+        ],
+        "media": [
+            ("Django and DRF APIs, PostgreSQL, a Next.js or Nuxt frontend, tests, and a clean handover at the end.", "Explainer video of a custom Django API with a Next.js or Nuxt website"),
+        ],
+    },
+    "shopify-technical-seo-automation": {
+        "title": "Shopify Technical SEO, Fixed in Bulk",
+        "tagline": "The technical SEO problems hiding your catalog, found and fixed, then checked again on a schedule.",
+        "description": (
+            "Big Shopify catalogs collect problems quietly. Broken redirects, missing alt text, thin or "
+            "duplicate metadata, schema that doesn't match what's on the page. Fixing that by hand across "
+            "thousands of products is slow, and things get missed.\n\n"
+            "I build a pipeline on Django and the Shopify Admin API that crawls the store, lists the "
+            "issues in priority order, applies the fixes you approve, and re-checks on a schedule. "
+            "Redirects, schema, alt text, titles, descriptions.\n\n"
+            "Nothing writes to your live store without a person approving it, unless you tell me otherwise. "
+            "And to be clear about what this is. It's technical SEO housekeeping. It is not a rankings "
+            "package, and I won't promise positions, traffic or revenue."
+        ),
+        "cta_text": "Send me your store URL and the issues you already see",
+        "deliverables": [
+            ("A catalog and URL audit", "Products, collections and key templates checked for redirects, metadata, alt text and schema."),
+            ("Issues in priority order", "Broken paths and missing required fields first. Polish can wait."),
+            ("Fixes applied after your sign-off", "Redirects, schema, alt text and metadata written back through the Shopify Admin API."),
+            ("A scheduled re-check", "A regular crawl, so new 404s and blank fields show up without another manual sweep."),
+        ],
+        "process_steps": [
+            ("Connect a staff or custom app", "Shopify Admin API access with only the scopes the audit and fixes need. Nothing extra."),
+            ("Crawl and sort the issues", "URLs, status codes, titles, descriptions, alt text and schema, grouped by type."),
+            ("You review before anything writes", "Proposed redirects and field changes in front of you first. Nothing touches the live store before that."),
+            ("Apply, then keep watching", "Approved changes go out in batches, and the scheduler watches for anything slipping back."),
+        ],
+        "use_cases": [
+            ("Product images with no alt text", "Found across the catalog and updated in bulk, after you've reviewed them."),
+            ("Old URLs left by a theme or app", "Dead collection and product paths mapped to current URLs instead of rotting in Search Console."),
+            ("Schema that doesn't match the page", "Product and collection structured data brought in line with what the template actually shows."),
+        ],
+        "faqs": [
+            ("Will this get me to page one?", "No, and I won't sell it that way. This makes your store easier for crawlers to understand and removes technical blockers. Rankings also depend on content, links, competition and Google. None of that is in my control."),
+            ("Can it edit live products without me?", "Only if you ask for that. The default is a review queue. Letting software write to a live catalog unattended is your decision to make."),
+            ("Does this replace a content SEO retainer?", "No. It doesn't write blog posts, build links or manage ads. It's the technical layer. Redirects, schema, alt text, metadata, and an audit that keeps running."),
+        ],
+        "media": [
+            ("Automated Shopify technical SEO. Audit the store, sort issues by priority, apply approved fixes like redirects, schema, alt text and metadata, then keep monitoring. Rankings are not guaranteed.", "Explainer video of an automated Shopify technical SEO audit and fix workflow"),
+        ],
+    },
+}
+
+
+PROJECTS = {
+    "ai-lead-generation-platform": {
+        "short_description": "A lead generation and outreach platform built with Django and Nuxt 4. It imports local business leads from Google Maps, audits their websites, and drafts a proposal for each one. If a business has no website, it generates a one-page prototype to show them instead. Outreach goes out by email and WhatsApp after a person approves it.",
+        "full_description": "The whole flow lives in one dashboard. Finding leads, checking their online presence, writing the proposal, sending it, and handling replies. A Chrome extension collects businesses from Google Maps. The backend audits any existing website, or builds a quick HTML prototype when there isn't one. An AI model drafts the proposal from that real data, a person approves it, and then it goes out over email and WhatsApp with replies threaded back into the same place.",
+        "goal": "Freelancers and agencies wanted a faster way to find local clients without blasting generic cold emails. Every pitch had to be based on a real audit or a real prototype. No invented findings.",
+        "result": "A working loop from lead to reply. Maps import, analysis jobs you can cancel, proposal drafts a person reviews first, sending through Brevo email and self-hosted WhatsApp, inbound replies threaded in, and optional AI auto-replies kept on a short leash. The models behind proposal writing and prototype coding can be swapped without rebuilding anything.",
+    },
+    "ai-seo-platform": {
+        "short_description": "A multi-tenant SEO platform built with Django and Nuxt 4. It crawls client sites, an AI analyst flags on-page and technical issues, and after a person approves, a second agent applies the fixes directly through the Shopify Admin API.",
+        "full_description": "Crawling, AI analysis, human review and applying fixes all happen in one dashboard. The analyst agent only reads. It scans client sites and stages findings with a severity and a recommendation. The fixer agent writes, but only after a human approves. Shopify is fully wired up for reading and writing. WordPress analysis is live, with the fix path designed around its REST API. Any other site gets findings you can act on yourself.",
+        "goal": "Agencies and ecommerce teams needed SEO audits across dozens of stores without drowning in manual review. And without handing an AI model unchecked write access to live shops.",
+        "result": "A two-agent pipeline running on Shopify. Crawls, PageSpeed and Core Web Vitals capture, page selection scoped to the operator, analysis with tool calling, a human approval gate, and approved fixes applied to products, collections and store pages. Background workers run on Redis and RQ, and the AI provider can be swapped between Moonshot, OpenAI and Anthropic through one interface.",
+    },
+    "voice-enabled-event-booking-system": {
+        "short_description": "Customers book events by talking, not by filling in forms. Built with Next.js and Django on the Gemini Live API.",
+        "full_description": "A Next.js and Django app where customers book events through a natural voice conversation using the Gemini Live API. Audio streams in real time, availability is checked as they talk, and they pick menus and cuisines by voice. The booking gets confirmed in the same conversation.",
+        "goal": "Long booking forms lose people, especially on mobile. The idea was a flow that feels more like talking to a host than filling in boxes.",
+        "result": "A voice-first booking flow that works. Menu and cuisine selection, live availability checks and confirmation, all handled by the agent in one conversation.",
+    },
+    "wordpress-seo-content-automation": {
+        "short_description": "A Django tool that connects Google Keyword Planner with WordPress and keeps SEO content updated without someone doing it page by page.",
+        "full_description": "It pulls existing pages and posts through the WordPress REST API, checks them against Google Keyword Planner data to find keyword gaps worth going after, and uses AI to rewrite the content while keeping the original meaning. Approved updates publish straight back to WordPress.",
+        "goal": "The SEO content cycle of research, rewrite and publish was eating the content team's time on every single page.",
+        "result": "A pipeline that finds keyword gaps, rewrites pages with AI while preserving what they say, and publishes the updates back to WordPress on its own.",
+    },
+    "dental-billing-ai-agent": {
+        "short_description": "A Django system that reads dental billing documents, spots denied procedures, and drafts the appeal letters.",
+        "full_description": "It processes dental billing documents like EOPs, EOBs and pre-treatments, pulls the structured data out, and flags procedures marked as denied or needing action. Then it drafts a proper appeal letter for each one and can email it to the insurance company.",
+        "goal": "Staff were spending hours reading denials and writing appeal letters by hand, batch after batch.",
+        "result": "Denials get extracted automatically, appeal letters are drafted by AI, and dispatch to insurers happens by email. What used to be a manual slog now runs as a background job.",
+    },
+    "web-scraper-social-media-automation": {
+        "short_description": "A Django platform that scrapes industry content, turns it into social posts with AI, and publishes them on schedule through the Facebook Graph API.",
+        "full_description": "Selenium and BeautifulSoup collect material from Google search results, with handling for the usual anti-bot measures. Gemini turns that into posts written for each platform, and the Facebook Graph API schedules and publishes them to the pages.",
+        "goal": "Keeping up with daily industry news and turning it into decent posts was taking the marketing team too long.",
+        "result": "Scraping that holds up, posts generated by Gemini, and scheduling and publishing handled automatically.",
+    },
+    "ai-knowledge-base-chatbot-platform": {
+        "short_description": "A Django and Next.js platform that turns your files, pages and transcripts into a searchable knowledge base, then powers chatbots that answer from it.",
+        "full_description": "Files, web pages and YouTube transcripts get ingested in the background, with progress shown per item and retries when something fails. Crawling stays inside the domains you allow, HTML is cleaned down to readable text, and transcripts are fetched automatically for YouTube links. Everything is embedded and indexed in FAISS for fast retrieval. The dashboard covers source management, bulk actions, resyncing, and chatbot analytics with graphs for messages, words answered and estimated time saved.",
+        "goal": "Businesses had useful content scattered everywhere and no easy way to turn it into a chatbot that actually knows their material.",
+        "result": "A RAG pipeline running in production. Background processing with safe retries, and a dashboard showing how the chatbot is doing. Messages handled, answer rate, estimated time saved.",
+    },
+    "pdf-question-answering-app": {
+        "short_description": "Upload a PDF and ask it questions in plain language. Built with Streamlit and Gemini 2.0 Flash.",
+        "full_description": "A Streamlit app that parses PDF documents, extracts the text, and answers questions about the contents using Gemini 2.0 Flash.",
+        "goal": "Dense PDFs are painful to search by hand. People just wanted to ask a question and get the answer.",
+        "result": "A lightweight tool with reliable parsing and answers that come back almost instantly.",
+    },
+    "priceoye-product-scraper": {
+        "short_description": "A Streamlit tool that pulls live product data from PriceOye so prices can be compared properly.",
+        "full_description": "It scrapes product data from PriceOye with BeautifulSoup. You pick a category, page through the results, and everything lands in a clean table you can sort and compare. Handy for price tracking.",
+        "goal": "Comparing prices meant browsing the site manually, product by product.",
+        "result": "A working scraper with tidy table output, ready for price tracking and comparison work.",
+    },
+    "ai-operations-copilot": {
+        "short_description": "An AI copilot built into a real oilfield fluid-hauling platform. It knows who is asking, and what that person is allowed to do.",
+        "full_description": "A Django AI copilot embedded in the platform's admin through a token-authenticated iframe. An OpenAI intent router decides what kind of request it is, data gets fetched in batches where that's faster, and a role-scoped agent handles the rest through tool calls. Booking and pickup drafts are built up over multiple messages and always confirmed before anything is created. Four roles, Admin, Dispatcher, Customer and Driver, are fenced off at every layer so a driver can never reach admin actions. Replies come back readable too, with Markdown tables, map links, suggestion chips and detail cards, all using the signed-in user's own API credentials.",
+        "goal": "Admins, dispatchers, customers and drivers needed one chat that understands how they actually talk. Things like show my active bookings, or pull up invoices for a customer. Without anyone seeing actions their role shouldn't have.",
+        "result": "A production Django agent with hybrid routing. Fast data paths for simple lookups, a tool-calling agent for the rest, guided drafts for bookings and pickups with a map picker and a confirm step. Role checks hold at the schema, execution and routing layers, and the replies are clean enough to act on straight away.",
+    },
+}
+
+
+EDUCATION_DESCRIPTION = (
+    "My degree focused on artificial intelligence. Machine learning, neural networks, "
+    "and how AI agents are built and put to work in real systems."
+)
+
+PROFILE = {
+    "hero_heading": "I build the system your business runs on",
+    "hero_description": (
+        "I'm Muhammad Abrar. Most clients come to me when orders, bookings or customer "
+        "messages are spread across WhatsApp, spreadsheets and someone's memory. "
+        "I put all of that into one system and look after it after launch."
+    ),
+    "job_title": "Business systems developer",
+    "status_text": "Available for new projects",
+    "stack_label": "Websites, admin panels, payments, automation",
+}
+
+

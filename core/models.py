@@ -60,16 +60,16 @@ class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
     profile_picture = models.ImageField(upload_to="profiles/", blank=True, null=True)
     about_description = models.TextField(blank=True, default="")
-    job_title = models.CharField(max_length=200, default="AI Automation Engineer")
-    hero_heading = models.CharField(max_length=500, default="Engineering Agentic Intelligence")
+    job_title = models.CharField(max_length=200, default="Business systems developer")
+    hero_heading = models.CharField(max_length=500, default="I build the system your business runs on")
     hero_description = models.TextField(
         blank=True,
-        default="Merging backend precision with agentic AI to build systems that reason, retrieve, and act.",
+        default="I put orders, bookings and customer messages into one system, and I look after it after launch.",
     )
     resume_summary = models.TextField(blank=True, default="")
-    status_text = models.CharField(max_length=100, default="AI Automation Engineer")
+    status_text = models.CharField(max_length=100, default="Available for new projects")
     location_label = models.CharField(max_length=100, default="PK // REMOTE")
-    stack_label = models.CharField(max_length=200, default="Django • Next.js • Gemini")
+    stack_label = models.CharField(max_length=200, default="Websites, admin panels, payments, automation")
     contact_email = models.EmailField(blank=True, default="")
     whatsapp_url = models.CharField(max_length=500, blank=True, default="")
     github_url = models.CharField(max_length=500, blank=True, default="")
@@ -103,7 +103,7 @@ class TechnicalSkill(models.Model):
         verbose_name_plural = "technical skills"
 
     def __str__(self):
-        return f"{self.skill_id} — {self.title}"
+        return f"{self.skill_id}, {self.title}"
 
 
 class Project(models.Model):
@@ -172,7 +172,7 @@ class EducationItem(models.Model):
         verbose_name_plural = "education items"
 
     def __str__(self):
-        return f"{self.institution} — {self.degree}"
+        return f"{self.institution}, {self.degree}"
 
 
 class SocialLink(models.Model):
@@ -205,7 +205,7 @@ class HeroMetric(models.Model):
         verbose_name_plural = "hero metrics"
 
     def __str__(self):
-        return f"{self.value} — {self.label}"
+        return f"{self.value}, {self.label}"
 
 
 class Service(models.Model):

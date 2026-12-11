@@ -6,8 +6,8 @@ DEFAULT_SERVICES = [
         "title": "AI Automation & Workflow Automation",
         "tagline": "Replace copy-paste work with systems that run the same way every time.",
         "description": (
-            "If your team still moves data between tools by hand — exporting CSVs, updating "
-            "spreadsheets, chasing status in three dashboards — that work is slow, easy to "
+            "If your team still moves data between tools by hand, exporting CSVs, updating "
+            "spreadsheets, chasing status in three dashboards, that work is slow, easy to "
             "get wrong, and expensive to scale.\n\n"
             "I design and build automations that sit on top of the tools you already use. "
             "Typical work includes scheduled jobs, webhook-driven flows, document intake, "
@@ -48,7 +48,7 @@ DEFAULT_SERVICES = [
             {
                 "order": 0,
                 "title": "Walk the real process",
-                "description": "We start from how the work is done today — tools, edge cases, and who owns each step.",
+                "description": "We start from how the work is done today, tools, edge cases, and who owns each step.",
             },
             {
                 "order": 1,
@@ -118,7 +118,7 @@ DEFAULT_SERVICES = [
         "tagline": "Agents that call your APIs, respect roles, and confirm before they create anything.",
         "description": (
             "A chatbot that only talks is a demo. An agent that books, dispatches, drafts, "
-            "or updates records — using the same APIs your staff already use — is an operations tool.\n\n"
+            "or updates records, using the same APIs your staff already use, is an operations tool.\n\n"
             "I build role-aware agents with tool calling: the model chooses a structured action, "
             "your backend executes it, and unsafe writes wait for confirmation. Sessions stay "
             "stateful so a multi-step booking or intake does not reset mid-conversation.\n\n"
@@ -157,14 +157,14 @@ DEFAULT_SERVICES = [
             {
                 "order": 3,
                 "title": "Embedded or standalone UI",
-                "description": "A chat surface in your admin, a customer page, or a small iframe — whichever fits.",
+                "description": "A chat surface in your admin, a customer page, or a small iframe, whichever fits.",
             },
         ],
         "process_steps": [
             {
                 "order": 0,
                 "title": "List the actions that matter",
-                "description": "We write down the verbs — look up, draft, create, assign — and who is allowed to run them.",
+                "description": "We write down the verbs, look up, draft, create, assign, and who is allowed to run them.",
             },
             {
                 "order": 1,
@@ -212,7 +212,7 @@ DEFAULT_SERVICES = [
                 "order": 1,
                 "question": "Which model do you use?",
                 "answer": (
-                    "Whatever fits the job and your budget — OpenAI, Gemini, or another provider "
+                    "Whatever fits the job and your budget, OpenAI, Gemini, or another provider "
                     "behind one tool interface. I do not lock the design to a single vendor."
                 ),
             },
@@ -230,7 +230,7 @@ DEFAULT_SERVICES = [
     {
         "slug": "rag-ai-chatbots",
         "title": "RAG & AI Chatbots on Your Data",
-        "tagline": "Answers grounded in your files, pages, and transcripts — with a path back to the source.",
+        "tagline": "Answers grounded in your files, pages, and transcripts, with a path back to the source.",
         "description": (
             "Generic chatbots guess. A retrieval system looks up the chunks that actually "
             "belong to your business, then generates an answer from those chunks.\n\n"
@@ -239,7 +239,7 @@ DEFAULT_SERVICES = [
             "index them, and serve a chat UI with citations. Background jobs handle crawl, "
             "resync, and retries so a bad PDF does not take down the whole index.\n\n"
             "If you need multi-tenant bots or an internal playground for your team, that is "
-            "in scope. What is not in scope is promising “zero hallucination” — retrieval "
+            "in scope. What is not in scope is promising “zero hallucination”, retrieval "
             "reduces made-up answers; it does not make a language model omniscient."
         ),
         "icon": "manage_search",
@@ -283,7 +283,7 @@ DEFAULT_SERVICES = [
             {
                 "order": 2,
                 "title": "Evaluate on real questions",
-                "description": "We try the questions your team actually asks — not a vanity demo prompt.",
+                "description": "We try the questions your team actually asks, not a vanity demo prompt.",
             },
             {
                 "order": 3,
@@ -330,7 +330,7 @@ DEFAULT_SERVICES = [
                 "question": "What happens when a document is updated?",
                 "answer": (
                     "The pipeline re-embeds that source on resync or a schedule. Stale chunks are the "
-                    "usual failure mode if nobody reruns ingestion — that is why admin resync is part of the build."
+                    "usual failure mode if nobody reruns ingestion, that is why admin resync is part of the build."
                 ),
             },
         ],
@@ -346,7 +346,7 @@ DEFAULT_SERVICES = [
             "I connect third-party APIs to a Django (or similar) backend: OAuth2, signed "
             "webhooks, background workers, and a clear mapping between your records and theirs. "
             "That includes LLM providers, WordPress, Shopify Admin, Google APIs, email/SMS "
-            "providers, and Meta Graph-style social APIs — the same families of integrations "
+            "providers, and Meta Graph-style social APIs, the same families of integrations "
             "already in this portfolio.\n\n"
             "You should be able to see the last successful sync, the last error, and replay "
             "a failed event without me SSH-ing into the server."
@@ -460,7 +460,7 @@ DEFAULT_SERVICES = [
             "A frontend is only as trustworthy as the API behind it. I build Django and "
             "Django REST Framework backends: auth, permissions, background jobs, file storage, "
             "and an admin that a non-engineer can actually use.\n\n"
-            "This is the core of almost every project on this site — public JSON APIs, "
+            "This is the core of almost every project on this site, public JSON APIs, "
             "superuser admin, Postgres, and media on object storage (Cloudflare R2 in production "
             "here). I care about boring things that keep products alive: migrations, clear "
             "error payloads, and not deleting customer data because a seed script was too aggressive.\n\n"
@@ -493,7 +493,7 @@ DEFAULT_SERVICES = [
             {
                 "order": 2,
                 "title": "Admin for operators",
-                "description": "List filters, inlines, and media uploads — not a raw table dump.",
+                "description": "List filters, inlines, and media uploads, not a raw table dump.",
             },
             {
                 "order": 3,
@@ -505,7 +505,7 @@ DEFAULT_SERVICES = [
             {
                 "order": 0,
                 "title": "Agree the resources",
-                "description": "What is a user, a project, an order — and who may read or write each field.",
+                "description": "What is a user, a project, an order, and who may read or write each field.",
             },
             {
                 "order": 1,
@@ -562,7 +562,7 @@ DEFAULT_SERVICES = [
                 "question": "Will you support the server after launch?",
                 "answer": (
                     "Launch includes a working deploy path. Ongoing retainers are a separate "
-                    "conversation — I will not vanish on deploy day, and I will not pretend "
+                    "conversation, I will not vanish on deploy day, and I will not pretend "
                     "unlimited ops is included in a build quote."
                 ),
             },
@@ -571,7 +571,7 @@ DEFAULT_SERVICES = [
     {
         "slug": "nextjs-nuxt-websites",
         "title": "Next.js & Nuxt Website Development",
-        "tagline": "Fast marketing and product UIs that talk to a real backend — not a folder of static lies.",
+        "tagline": "Fast marketing and product UIs that talk to a real backend, not a folder of static lies.",
         "description": (
             "I build Next.js and Nuxt frontends for sites that have to do something: "
             "case studies, dashboards, voice or chat widgets, and admin consoles that "
@@ -620,12 +620,12 @@ DEFAULT_SERVICES = [
             {
                 "order": 1,
                 "title": "Build against the real contract",
-                "description": "The frontend uses the same JSON the public API already returns — no mock that drifts.",
+                "description": "The frontend uses the same JSON the public API already returns, no mock that drifts.",
             },
             {
                 "order": 2,
                 "title": "States that usually get skipped",
-                "description": "Empty, loading, unpublished, and 404 — not only the happy screenshot.",
+                "description": "Empty, loading, unpublished, and 404, not only the happy screenshot.",
             },
             {
                 "order": 3,
@@ -653,7 +653,7 @@ DEFAULT_SERVICES = [
         "faqs": [
             {
                 "order": 0,
-                "question": "Next.js or Nuxt — which do you recommend?",
+                "question": "Next.js or Nuxt, which do you recommend?",
                 "answer": (
                     "Match the team that will maintain it. I work in both. If you have no preference "
                     "and the backend is Django, either is fine; we pick based on hosting and any "
@@ -674,7 +674,7 @@ DEFAULT_SERVICES = [
                 "question": "Can this be a static export?",
                 "answer": (
                     "Some pages can. Anything that must reflect unpublished/published state from "
-                    "the API should fetch at runtime or on a short revalidate — otherwise your "
+                    "the API should fetch at runtime or on a short revalidate, otherwise your "
                     "admin edits will not show up."
                 ),
             },
@@ -683,7 +683,7 @@ DEFAULT_SERVICES = [
     {
         "slug": "shopify-technical-seo-automation",
         "title": "Shopify & Technical SEO Automation",
-        "tagline": "Find and fix the technical SEO issues that hide your catalog — then keep watching.",
+        "tagline": "Find and fix the technical SEO issues that hide your catalog, then keep watching.",
         "description": (
             "Large Shopify catalogs collect broken redirects, missing alt text, thin or duplicate "
             "metadata, and schema that does not match the page. Doing that by hand across thousands "
@@ -692,7 +692,7 @@ DEFAULT_SERVICES = [
             "store, surface technical issues with a priority order, apply approved fixes "
             "(redirects, schema, alt text, titles and descriptions), and re-check on a schedule.\n\n"
             "Live writes go through a human approval step unless you explicitly want them "
-            "unattended. This is technical SEO operations — crawl health, structured data, "
+            "unattended. This is technical SEO operations, crawl health, structured data, "
             "and on-page completeness. It is not a ranking package, and I will not promise "
             "positions, traffic, or revenue."
         ),
@@ -716,7 +716,7 @@ DEFAULT_SERVICES = [
             {
                 "order": 1,
                 "title": "Prioritised issue list",
-                "description": "What to fix first — broken paths and missing required fields ahead of polish.",
+                "description": "What to fix first, broken paths and missing required fields ahead of polish.",
             },
             {
                 "order": 2,
@@ -733,7 +733,7 @@ DEFAULT_SERVICES = [
             {
                 "order": 0,
                 "title": "Connect a staff or custom app",
-                "description": "Shopify Admin API access with the scopes the audit and the fixes actually need — nothing extra.",
+                "description": "Shopify Admin API access with the scopes the audit and the fixes actually need, nothing extra.",
             },
             {
                 "order": 1,
@@ -775,7 +775,7 @@ DEFAULT_SERVICES = [
                 "answer": (
                     "No, and I will not sell it that way. This work makes the store easier for "
                     "crawlers to understand and removes technical blockers. Rankings depend on "
-                    "content, links, competition, and Google — none of which I control."
+                    "content, links, competition, and Google, none of which I control."
                 ),
             },
             {
@@ -797,6 +797,26 @@ DEFAULT_SERVICES = [
         ],
     },
 ]
+
+
+# Public copy lives in core.humanized_copy so seeds and the live
+# database (migration 0012) always carry the same human-written text.
+from core.humanized_copy import SERVICES as _HUMANIZED_SERVICES
+
+for _payload in DEFAULT_SERVICES:
+    _copy = _HUMANIZED_SERVICES.get(_payload["slug"])
+    if not _copy:
+        continue
+    for _field in ("title", "tagline", "description", "cta_text"):
+        _payload[_field] = _copy[_field]
+    for _key, _fields in (
+        ("deliverables", ("title", "description")),
+        ("process_steps", ("title", "description")),
+        ("use_cases", ("title", "description")),
+        ("faqs", ("question", "answer")),
+    ):
+        for _item, _values in zip(_payload[_key], _copy[_key]):
+            _item.update(dict(zip(_fields, _values)))
 
 
 CHILD_RELATIONS = (

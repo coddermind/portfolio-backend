@@ -26,7 +26,7 @@ SEED_SERVICE_MEDIA = [
                 "featured": True,
                 "caption": (
                     "Explainer: a trigger starts an LLM agent that calls tools and APIs, "
-                    "then logs the outcome to your CRM — with optional human approval, in n8n or Python."
+                    "then logs the outcome to your CRM, with optional human approval, in n8n or Python."
                 ),
                 "alt_text": (
                     "Explainer video of an AI automation pipeline from trigger through "
@@ -40,7 +40,7 @@ SEED_SERVICE_MEDIA = [
                 "order": 1,
                 "featured": False,
                 "caption": (
-                    "Related: PDFs and scans in, structured fields out — extract, validate, "
+                    "Related: PDFs and scans in, structured fields out, extract, validate, "
                     "flag issues, then export to CSV, Excel, a database, or an API."
                 ),
                 "alt_text": (
@@ -61,7 +61,7 @@ SEED_SERVICE_MEDIA = [
                 "featured": True,
                 "caption": (
                     "Explainer: index your documents, retrieve matching passages, and answer "
-                    "with citations — no source, no answer. Deploy on a website or Slack."
+                    "with citations, no source, no answer. Deploy on a website or Slack."
                 ),
                 "alt_text": (
                     "Explainer video of a retrieval-augmented chatbot citing source documents"
@@ -80,7 +80,7 @@ SEED_SERVICE_MEDIA = [
                 "order": 0,
                 "featured": True,
                 "caption": (
-                    "Explainer: PDFs and scans in, structured fields out — extract, validate, "
+                    "Explainer: PDFs and scans in, structured fields out, extract, validate, "
                     "flag issues, then export to CSV, Excel, a database, or an API."
                 ),
                 "alt_text": (
@@ -160,7 +160,7 @@ SEED_SERVICE_MEDIA = [
                 "order": 0,
                 "featured": True,
                 "caption": (
-                    "Explainer: automated Shopify technical SEO — audit, prioritise, and apply "
+                    "Explainer: automated Shopify technical SEO, audit, prioritise, and apply "
                     "fixes such as redirects, schema, alt text, and metadata, then monitor on a "
                     "schedule. Rankings are not guaranteed."
                 ),
@@ -171,6 +171,16 @@ SEED_SERVICE_MEDIA = [
         ],
     },
 ]
+
+
+# Captions come from core.humanized_copy, same text as migration 0012.
+from core.humanized_copy import SERVICES as _HUMANIZED_SERVICES
+
+for _spec in SEED_SERVICE_MEDIA:
+    _media = _HUMANIZED_SERVICES.get(_spec["slug"], {}).get("media", [])
+    for _video in _spec["videos"]:
+        if _video["order"] < len(_media):
+            _video["caption"], _video["alt_text"] = _media[_video["order"]]
 
 
 def _attach(field, source: Path, dest_name: str) -> None:

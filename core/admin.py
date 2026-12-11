@@ -72,7 +72,7 @@ class ProjectAdmin(admin.ModelAdmin):
 
 def _media_preview(file_field, media_type="", poster_url=""):
     if not file_field:
-        return "—"
+        return "-"
     url = file_field.url
     is_video = media_type == "video" or url.lower().endswith((".mp4", ".webm", ".mov"))
     if is_video:
@@ -223,7 +223,7 @@ class ServiceAdmin(admin.ModelAdmin):
     @admin.display(description="Cover preview")
     def cover_preview_large(self, obj):
         if not obj.cover_image:
-            return "—"
+            return "-"
         return format_html(
             '<img src="{}" alt="" style="max-height:180px;max-width:320px;'
             'object-fit:cover;border-radius:12px;" />',

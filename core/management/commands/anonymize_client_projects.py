@@ -242,6 +242,6 @@ class Command(BaseCommand):
         for line in actions:
             self.stdout.write(line)
         if dry_run:
-            self.stdout.write(self.style.WARNING("Dry run — no changes saved."))
+            self.stdout.write(self.style.WARNING("Dry run, no changes saved."))
         else:
             self.stdout.write(self.style.SUCCESS("Client project anonymization complete."))
