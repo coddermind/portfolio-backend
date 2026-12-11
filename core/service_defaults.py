@@ -19,8 +19,8 @@ DEFAULT_SERVICES = [
         ),
         "icon": "account_tree",
         "cta_text": "Tell me the workflow you want off your plate",
-        "tech_stack": ["Python", "Django", "n8n", "REST APIs", "Background Jobs"],
-        "order": 0,
+        "tech_stack": ["Workflow tools", "Custom code", "REST APIs", "Webhooks", "Background jobs"],
+        "order": 4,
         "is_published": True,
         "deliverables": [
             {
@@ -119,8 +119,8 @@ DEFAULT_SERVICES = [
         "description": "Placeholder, replaced by humanized copy below.",
         "icon": "campaign",
         "cta_text": "Tell me about your pages and what you sell",
-        "tech_stack": ["Meta Graph API", "LinkedIn API", "Django", "AI Content", "Scheduling"],
-        "order": 1,
+        "tech_stack": ["Meta Graph API", "LinkedIn API", "AI content", "Scheduling", "Auto replies"],
+        "order": 0,
         "is_published": True,
         "deliverables": [{"order": i, "title": "Placeholder", "description": "Placeholder."} for i in range(5)],
         "process_steps": [{"order": i, "title": "Placeholder", "description": "Placeholder."} for i in range(4)],
@@ -143,15 +143,8 @@ DEFAULT_SERVICES = [
         ),
         "icon": "smart_toy",
         "cta_text": "Describe the job you want an agent to do",
-        "tech_stack": [
-            "Django",
-            "OpenAI",
-            "Gemini API",
-            "Tool Calling",
-            "LangChain",
-            "Redis",
-        ],
-        "order": 2,
+        "tech_stack": ["OpenAI", "Gemini", "Tool calling", "Your existing backend", "Permissions"],
+        "order": 5,
         "is_published": True,
         "deliverables": [
             {
@@ -259,8 +252,8 @@ DEFAULT_SERVICES = [
         ),
         "icon": "manage_search",
         "cta_text": "Show me the documents the bot should know",
-        "tech_stack": ["Django", "Next.js", "LangChain", "FAISS", "Embeddings", "Python"],
-        "order": 3,
+        "tech_stack": ["Embeddings", "Vector search", "Citations", "Your website or Slack", "Document sync"],
+        "order": 6,
         "is_published": True,
         "deliverables": [
             {
@@ -368,15 +361,8 @@ DEFAULT_SERVICES = [
         ),
         "icon": "api",
         "cta_text": "List the two systems that should talk",
-        "tech_stack": [
-            "Django",
-            "REST APIs",
-            "OAuth",
-            "Webhooks",
-            "Redis",
-            "Python",
-        ],
-        "order": 4,
+        "tech_stack": ["REST APIs", "OAuth", "Webhooks", "Background workers", "Retries and logs"],
+        "order": 7,
         "is_published": True,
         "deliverables": [
             {
@@ -468,7 +454,7 @@ DEFAULT_SERVICES = [
         ],
     },
     {
-        "slug": "django-backend-development",
+        "slug": "custom-software-backend-systems",
         "title": "Python, Django & DRF Backends",
         "tagline": "APIs, admin, and data models you can still change six months later.",
         "description": (
@@ -482,17 +468,10 @@ DEFAULT_SERVICES = [
             "If you already have a Next.js or Nuxt app that is talking to a mess of serverless "
             "functions, I can put a proper domain model under it."
         ),
-        "icon": "dns",
+        "icon": "settings_suggest",
         "cta_text": "Send the API you wish you had",
-        "tech_stack": [
-            "Python",
-            "Django",
-            "Django REST Framework",
-            "PostgreSQL",
-            "Redis",
-            "Cloudflare R2",
-        ],
-        "order": 5,
+        "tech_stack": ["Python and Django", "Laravel and PHP", "Node.js", "REST APIs", "PostgreSQL and MySQL", "Admin panels"],
+        "order": 3,
         "is_published": True,
         "deliverables": [
             {
@@ -584,7 +563,7 @@ DEFAULT_SERVICES = [
         ],
     },
     {
-        "slug": "nextjs-nuxt-websites",
+        "slug": "websites-web-platforms",
         "title": "Next.js & Nuxt Website Development",
         "tagline": "Fast marketing and product UIs that talk to a real backend, not a folder of static lies.",
         "description": (
@@ -599,10 +578,10 @@ DEFAULT_SERVICES = [
             "ops wiki, hire that separately. If you need a sharp site that ships against an "
             "API and can be updated without a rebuild for every typo, that is this service."
         ),
-        "icon": "web",
+        "icon": "language",
         "cta_text": "Share the pages that have to exist at launch",
-        "tech_stack": ["Next.js", "Nuxt", "Django REST Framework", "REST APIs"],
-        "order": 6,
+        "tech_stack": ["WordPress", "Custom code", "React and Vue", "Marketplaces", "Booking systems", "Dashboards"],
+        "order": 2,
         "is_published": True,
         "deliverables": [
             {
@@ -696,7 +675,7 @@ DEFAULT_SERVICES = [
         ],
     },
     {
-        "slug": "shopify-technical-seo-automation",
+        "slug": "online-stores-ecommerce",
         "title": "Shopify & Technical SEO Automation",
         "tagline": "Find and fix the technical SEO issues that hide your catalog, then keep watching.",
         "description": (
@@ -711,16 +690,10 @@ DEFAULT_SERVICES = [
             "and on-page completeness. It is not a ranking package, and I will not promise "
             "positions, traffic, or revenue."
         ),
-        "icon": "query_stats",
+        "icon": "storefront",
         "cta_text": "Send a store URL and the issues you already see",
-        "tech_stack": [
-            "Django",
-            "Shopify Admin API",
-            "Nuxt",
-            "Background Jobs",
-            "Python",
-        ],
-        "order": 7,
+        "tech_stack": ["Shopify", "WooCommerce", "WordPress", "Custom stores", "Payments and COD", "SEO and speed"],
+        "order": 1,
         "is_published": True,
         "deliverables": [
             {
@@ -830,8 +803,10 @@ for _payload in DEFAULT_SERVICES:
         ("use_cases", ("title", "description")),
         ("faqs", ("question", "answer")),
     ):
-        for _item, _values in zip(_payload[_key], _copy[_key]):
-            _item.update(dict(zip(_fields, _values)))
+        _payload[_key] = [
+            {"order": _i, **dict(zip(_fields, _values))}
+            for _i, _values in enumerate(_copy[_key])
+        ]
 
 
 CHILD_RELATIONS = (

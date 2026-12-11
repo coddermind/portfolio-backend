@@ -221,7 +221,7 @@ class ServiceModelAndAPITests(TestCase):
         self.assertFalse(_blob_has_client_name(blob))
         self.assertGreaterEqual(len(DEFAULT_SERVICES), 7)
         self.assertTrue(
-            any(spec["slug"] == "shopify-technical-seo-automation" for spec in DEFAULT_SERVICES)
+            any(spec["slug"] == "online-stores-ecommerce" for spec in DEFAULT_SERVICES)
         )
 
         first = seed_services()
@@ -341,7 +341,7 @@ class ServiceMediaSeedTests(TestCase):
     def test_api_returns_absolute_cover_and_media_urls(self):
         client = APIClient()
         with patch.dict("os.environ", {"PUBLIC_API_URL": "https://api.muhammadabrar.com"}):
-            response = client.get("/api/services/shopify-technical-seo-automation/")
+            response = client.get("/api/services/online-stores-ecommerce/")
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertTrue(payload["cover_image"].startswith("https://"))
@@ -351,13 +351,13 @@ class ServiceMediaSeedTests(TestCase):
         self.assertTrue(video["featured"])
         self.assertTrue(video["url"].startswith("https://"))
         self.assertTrue(video["poster_url"].startswith("https://"))
-        self.assertIn("shopify", video["alt_text"].lower())
+        self.assertIn("store", video["alt_text"].lower())
 
     def test_seed_copy_has_no_client_names(self):
         shopify = next(
             spec
             for spec in DEFAULT_SERVICES
-            if spec["slug"] == "shopify-technical-seo-automation"
+            if spec["slug"] == "online-stores-ecommerce"
         )
         self.assertFalse(_blob_has_client_name(json.dumps(shopify)))
         self.assertFalse(_blob_has_client_name(json.dumps(SEED_SERVICE_MEDIA)))

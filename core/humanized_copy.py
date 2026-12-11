@@ -81,12 +81,12 @@ SERVICES = {
             ("Publishing without copy-paste", "Approved content goes to WordPress, your CMS or social accounts without a manual hop in between."),
         ],
         "faqs": [
-            ("Do I need n8n, or do you write this in Django?", "Either works. Simple visual flows are fine in n8n. If it needs a real data model, permissions or a long-running worker, Django is the better home. I'll tell you which fits your workflow, I don't push a favourite tool."),
+            ("Which tools do you build automations in?", "Whatever fits the job and what you already run. Simple visual flows are fine in a workflow tool like n8n. If it needs a real data model, permissions or a long-running worker, custom code is the better home, in your stack or one we pick together. I don't push a favourite tool."),
             ("What if one of our tools has a flaky API?", "Then we build expecting that. Retries, safe re-runs that don't create duplicates, and somewhere to inspect the runs that failed. I won't pretend every vendor API is reliable."),
             ("Will this replace my team?", "No. The point is taking the repetitive steps off people so they can handle exceptions and make decisions. Fully unattended sending only happens if you explicitly ask for it."),
         ],
         "media": [
-            ("A trigger starts an AI agent, it calls your tools and APIs, and the result lands in your CRM. A person can approve before anything goes out. Built in n8n or Python.", "Explainer video of an automation running from a trigger through an AI agent into a CRM"),
+            ("A trigger starts an AI agent, it calls your tools and APIs, and the result lands in your CRM. A person can approve before anything goes out.", "Explainer video of an automation running from a trigger through an AI agent into a CRM"),
             ("PDFs and scans go in, clean fields come out. Anything that looks off gets flagged, then the data exports to CSV, Excel, a database or an API.", "Explainer video of documents being read and checked automatically"),
         ],
     },
@@ -136,7 +136,7 @@ SERVICES = {
         "description": (
             "Generic chatbots guess, and they guess confidently. A retrieval setup works differently. "
             "It looks up the passages from your own material first, then writes the answer from those.\n\n"
-            "I build these on Django with embeddings. FAISS is what I used in the projects on this site. "
+            "I build these around your existing site or tools, with embeddings doing the lookup. "
             "Files, web pages and transcripts go in, get indexed, and the chat shows citations so people "
             "can check where an answer came from. Background jobs handle re-crawling and retries, so one "
             "bad PDF doesn't take the whole index down.\n\n"
@@ -178,7 +178,7 @@ SERVICES = {
             "The hard part of integrations is rarely the first successful request. It's the token that "
             "expires on a Friday, the webhook that fires twice, the rate limit you hit at the worst "
             "moment, and two systems that disagree about what an ID means.\n\n"
-            "I connect third-party APIs to a Django backend, or something similar if that's what you run. "
+            "I connect third-party APIs to whatever you already run, or build the backend layer if there isn't one yet. "
             "OAuth2, signed webhooks, background workers, and a clear mapping between your records and "
             "theirs. That covers AI providers, WordPress, Shopify, Google APIs, email and SMS providers, "
             "and Meta's social APIs. The same families you'll see in my projects.\n\n"
@@ -209,129 +209,155 @@ SERVICES = {
             ("What if the vendor changes their payload?", "The worker should fail loudly on fields it doesn't recognise, not quietly write garbage. Versioning and a dead-letter view are part of doing this properly."),
         ],
         "media": [
-            ("Django and DRF APIs, PostgreSQL, a Next.js or Nuxt frontend, tests, and a clean handover at the end.", "Explainer video of a custom Django API with a Next.js or Nuxt website"),
+            ("APIs, database, admin panel, tests, and a clean handover at the end, built on the stack that fits your business.", "Explainer video of a custom software system build"),
         ],
     },
-    "django-backend-development": {
-        "title": "Django Backends",
-        "tagline": "APIs, admin and data models you can still change six months later.",
+    "custom-software-backend-systems": {
+        "title": "Custom Software and Backend Systems",
+        "tagline": "The system behind your business. APIs, admin panels and data you can trust, on your stack or the right one.",
         "description": (
-            "Your frontend is only as trustworthy as the API behind it. I build backends in Django and "
-            "Django REST Framework. Auth, permissions, background jobs, file storage, and an admin panel "
-            "that someone non-technical on your team can actually use.\n\n"
-            "This sits under almost every project on this site. Public JSON APIs, a proper admin, Postgres, "
-            "media on object storage. Cloudflare R2 is what this site runs on. I care about the boring "
-            "parts that keep products alive. Migrations that run cleanly. Error messages that make sense. "
-            "Seed scripts that don't wipe customer data.\n\n"
-            "Already have a Next.js or Nuxt app talking to a pile of serverless functions? I can put a "
-            "proper data model underneath it."
+            "Your website or app is only as trustworthy as what sits behind it. Orders, bookings, "
+            "customers, payments, staff permissions. When that layer is a pile of spreadsheets and "
+            "serverless functions, everything on top of it wobbles.\n\n"
+            "I build custom software and backend systems: data models, APIs, admin panels your team "
+            "can actually use, background jobs, file storage and integrations. And I am not tied to "
+            "one stack. I work in Python with Django, PHP with Laravel, and Node where it fits, with "
+            "React, Vue, Next.js or Nuxt on the front. If you already run one of these, I build in "
+            "yours. If you are starting fresh, we pick based on your team, your hosting and what the "
+            "system has to do, not on my favourite tool.\n\n"
+            "This is the layer under almost every project on this site. Marketplaces, ordering systems, "
+            "marketing automation, internal tools. I care about the boring parts that keep products "
+            "alive. Migrations that run cleanly. Permissions that hold. Error messages that make "
+            "sense. Backups that exist before you need them.\n\n"
+            "Already have something half-built, a prototype, or a system another developer left behind? "
+            "I can take it over, stabilise it and keep building. A rewrite is the last resort, not the "
+            "opening pitch."
         ),
-        "cta_text": "Describe the API you wish you had",
+        "cta_text": "Describe the system your business runs on today",
         "deliverables": [
-            ("Data models and migrations", "Tables that match how your business talks, with migrations that run on deploy."),
-            ("A REST API your frontend can rely on", "Auth, permissions and endpoints that behave the same way every time."),
-            ("An admin your team can use", "Filters, inline editing and media uploads. Not a raw dump of database tables."),
-            ("Something you can deploy", "Gunicorn or similar, config from environment variables, migrations on deploy. Works on Coolify or plain Docker."),
+            ("Data models that match your business", "Tables for orders, bookings, customers and payments that talk the way your team talks, with migrations that run cleanly on deploy."),
+            ("An API everything can rely on", "Auth, permissions and endpoints that behave the same way every time, for your website, app or partners."),
+            ("An admin panel your team can use", "Filters, search, inline editing and uploads. Not a raw dump of database tables."),
+            ("Background jobs and integrations", "Email, WhatsApp, payments, reports and syncs running on schedule, with failures you can see and retry."),
+            ("A deploy you can repeat", "Config from environment variables, migrations on deploy, health checks and backups. Works on your server or your cloud."),
         ],
         "process_steps": [
-            ("Agree on the resources", "What is a user, a project, an order in your world? And who may read or change each field?"),
-            ("Schema first", "Models and migrations before a tangle of one-off views."),
-            ("Storage and background jobs", "Media, email and scheduled work, using the host you already have."),
-            ("Production basics", "CORS, HTTPS behind the proxy, and a health endpoint your host can ping."),
+            ("Agree on the resources", "What is a user, an order, a booking in your world, and who may read or change each part?"),
+            ("Schema first", "Models and migrations before a tangle of one-off screens."),
+            ("Build in slices you can see", "Working pieces early, tested as each role that will use them."),
+            ("Production basics", "HTTPS, backups, monitoring and a health endpoint, before real customers depend on it."),
         ],
         "use_cases": [
-            ("An API for your JavaScript frontend", "Next.js or Nuxt talks to a versioned Django API instead of holding business logic in the browser."),
-            ("An admin for daily operations", "Your team publishes content, reviews messages or manages catalog data without waiting for a deploy."),
-            ("Rebuilding a fragile prototype", "The notebook or no-code setup that now needs real auth, files and a database."),
+            ("Software you charge customers for", "Accounts per customer or team, plans, subscriptions, billing and your own super-admin."),
+            ("An internal system for your operations", "Customers, jobs, staff roles and dashboards in one place instead of five spreadsheets."),
+            ("Rebuilding a fragile prototype", "The no-code or notebook setup that now needs real auth, files, payments and a database."),
         ],
         "faqs": [
-            ("Can you work on our existing Django app?", "Yes. I'd rather extend a healthy codebase than rewrite it. A rewrite only comes up if the current app can't be migrated safely."),
-            ("Do you use Django Ninja or FastAPI instead?", "Django with DRF is my default because the admin, auth and ORM come with it. FastAPI is fine for a narrow service if that's already your stack."),
-            ("Will you look after the server after launch?", "Launch includes a working deploy setup. Ongoing support is a separate conversation. I won't disappear on deploy day, and I also won't pretend unlimited operations work is included in a build quote."),
+            ("Which stack will you build in?", "Yours, if you have one. I work across Python and Django, Laravel and PHP, and Node, with React or Vue frontends. Starting fresh, we choose on your team, hosting and budget. I will explain the trade-offs plainly instead of pushing one tool."),
+            ("Can you work on our existing system?", "Yes. I would rather extend a healthy codebase than rewrite it. Taking over and stabilising what you have is normal work for me. A rewrite only comes up if the current system cannot be made safe, and you will see why."),
+            ("Do you also build the website or app on top?", "Yes, the full system is the point. Storefront or platform, admin panel, payments and automation, one person answerable for all of it."),
+            ("Will you look after it after launch?", "Launch includes a working deploy, backups and monitoring. Ongoing support is a separate conversation, and I will not pretend unlimited operations work is included in a build quote. I also will not disappear on deploy day."),
         ],
         "media": [
-            ("Django and DRF APIs, PostgreSQL, a Next.js or Nuxt frontend, tests, and a clean handover at the end.", "Explainer video of a custom Django API with a Next.js or Nuxt website"),
+            ("A custom system being built and handed over. APIs, database, admin panel, tests, and a clean launch at the end, on the stack that fits the business.", "Explainer video of a custom software and backend system build"),
         ],
     },
-    "nextjs-nuxt-websites": {
-        "title": "Next.js and Nuxt Websites",
-        "tagline": "Websites and dashboards that talk to a real backend, with content you can edit yourself.",
+    "websites-web-platforms": {
+        "title": "Websites and Web Platforms",
+        "tagline": "Websites, marketplaces, booking systems and dashboards, built on the stack that fits your business.",
         "description": (
-            "I build Next.js and Nuxt frontends for sites that have to do something. Case studies, "
-            "dashboards, chat or voice widgets, admin screens sitting on top of a Django API.\n\n"
-            "This site is built that way. A JavaScript frontend, JSON from the backend, media from "
-            "object storage. I pay attention to loading what's actually published, clean URLs by slug, "
-            "and not hard-coding text that you should be able to edit in an admin panel.\n\n"
-            "One honest note. I'm not a brand studio. If you need an illustration system and a design "
-            "rulebook, hire that separately. If you need a sharp site that ships against an API and "
-            "doesn't need a rebuild for every typo, that's this."
+            "Some sites just need to look sharp and load fast. Others have real work to do. Vendors "
+            "signing up, customers booking, staff logging in, payments moving. The mistake is forcing "
+            "both kinds onto the same tool.\n\n"
+            "I build websites and web platforms on whatever fits. WordPress when you want to edit "
+            "everything yourself and move fast. Custom code with modern frameworks like React, Vue, "
+            "Next.js or Nuxt when the site is really a product, with accounts, dashboards and logic "
+            "behind it. Already have a site? I can take it over, fix what is slow or broken, and "
+            "extend it, instead of selling you a rebuild you did not ask for.\n\n"
+            "Content you should be able to edit stays editable in an admin panel. Forms actually send. "
+            "Pages load what is published, not last month's version. And the boring states get built "
+            "too: empty, loading, unpublished and not found, not just the happy screenshot.\n\n"
+            "One honest note. I am not a brand studio. If you need an illustration system and a design "
+            "rulebook, hire that separately. If you need a site or platform that ships, works on phones, "
+            "and does not need a developer for every typo, that is this."
         ),
-        "cta_text": "Tell me which pages have to exist at launch",
+        "cta_text": "Tell me what your site has to do, not just how it should look",
         "deliverables": [
-            ("The pages themselves", "Home, services, project detail, and whatever else is in scope, all properly routed."),
-            ("Content from the backend", "Text and media come from your admin, so edits don't need a deploy every time."),
-            ("Forms that actually send", "Contact or intake forms wired to the backend, with validation and some spam protection."),
-            ("A production build", "API address from environment config, a preview setup, and a deploy path on your host."),
+            ("The pages and screens themselves", "Home, services, listings, dashboards, whatever is in scope, properly routed and working on phones."),
+            ("Accounts and roles where needed", "Vendor, customer and staff logins, each seeing only what they should."),
+            ("Booking, search and payments", "The flows that make it a platform rather than a brochure, wired to real data and real payment providers."),
+            ("Content you can edit yourself", "Text, images and listings managed from an admin panel. No deploy for a typo."),
+            ("A production launch", "Metadata, speed checks, environment config and a deploy path on your host, with a preview setup for changes."),
         ],
         "process_steps": [
-            ("Sitemap and components", "Which pages, which blocks, and what comes from the CMS versus what's fixed."),
-            ("Build against the real API", "The frontend uses the same JSON the public API returns. No mock data that drifts away from reality."),
-            ("The states people skip", "Empty, loading, unpublished and 404. Not just the happy screenshot."),
-            ("Launch checks", "Metadata, production settings, and a pass over the phone widths your visitors actually use."),
+            ("Sitemap and the real jobs", "Which pages, which users, and what each of them has to get done. That decides WordPress versus custom, not fashion."),
+            ("Build against real data", "Real listings, real bookings, real API responses. No mock data that drifts away from reality."),
+            ("The states people skip", "Empty, loading, unpublished, failed payment and 404, all handled before launch."),
+            ("Launch checks", "Phone widths, metadata, forms, speed, and a pass over everything a visitor can click."),
         ],
         "use_cases": [
-            ("A portfolio or agency site", "Services and work managed from an admin panel, not a folder of files only you can edit."),
-            ("A product dashboard", "Logged-in screens on top of your API. Queues, chat, content tools."),
-            ("A new face for an existing API", "A public Next.js or Nuxt layer without touching the backend underneath."),
+            ("A marketplace or booking site", "Vendors join, customers search and book, payments and commissions handled, and you stay in control from one admin."),
+            ("A business site that has to convert", "Services, proof and enquiry forms on WordPress or custom code, fast enough that visitors stay."),
+            ("A dashboard for your product or team", "Logged-in screens on top of your data. Queues, reports, chat, content tools."),
         ],
         "faqs": [
-            ("Next.js or Nuxt, which do you recommend?", "Whichever your team can maintain. I work in both. With a Django backend and no strong preference, either is fine. We pick based on hosting and any code you already have."),
-            ("Do you design from a blank file?", "I can build a clear layout and a consistent look. If you have Figma designs, even better. What I won't do is invent a full brand identity inside an engineering project."),
-            ("Can it be a static export?", "Some pages can. Anything that has to reflect what's published in your admin needs to fetch at runtime or refresh often. Otherwise your edits won't show up."),
+            ("WordPress or custom code, which do you recommend?", "Whichever your business can run. WordPress is great for content sites you edit often. Custom code earns its keep when there are accounts, bookings, payments or rules a plugin cannot express. I work in both and will tell you which fits, even when the answer is the cheaper one."),
+            ("Can you take over our existing site?", "Yes, that is common. I audit what is there, fix speed and breakage first, then extend it. A rebuild only comes up if the current site cannot be made safe or fast, and you will see the evidence."),
+            ("Do you design from a blank file?", "I build a clear layout and a consistent look, and I am happy working from your Figma designs. What I will not do is invent a full brand identity inside an engineering project."),
+            ("Will I be able to update it myself?", "That is the point. Text, images and listings live in an admin panel. If an edit needs me, that is a design failure on my side."),
         ],
         "media": [
-            ("Django and DRF APIs, PostgreSQL, a Next.js or Nuxt frontend, tests, and a clean handover at the end.", "Explainer video of a custom Django API with a Next.js or Nuxt website"),
+            ("A custom website or platform being built and handed over. Real backend, real content editing, tests, and a clean launch at the end.", "Explainer video of a custom website and platform build"),
         ],
     },
-    "shopify-technical-seo-automation": {
-        "title": "Shopify Technical SEO, Fixed in Bulk",
-        "tagline": "The technical SEO problems hiding your catalog, found and fixed, then checked again on a schedule.",
+    "online-stores-ecommerce": {
+        "title": "Online Stores and E-commerce Systems",
+        "tagline": "A store your customers can buy from and you can actually run, whatever it is built on.",
         "description": (
-            "Big Shopify catalogs collect problems quietly. Broken redirects, missing alt text, thin or "
-            "duplicate metadata, schema that doesn't match what's on the page. Fixing that by hand across "
-            "thousands of products is slow, and things get missed.\n\n"
-            "I build a pipeline on Django and the Shopify Admin API that crawls the store, lists the "
-            "issues in priority order, applies the fixes you approve, and re-checks on a schedule. "
-            "Redirects, schema, alt text, titles, descriptions.\n\n"
-            "Nothing writes to your live store without a person approving it, unless you tell me otherwise. "
-            "And to be clear about what this is. It's technical SEO housekeeping. It is not a rankings "
-            "package, and I won't promise positions, traffic or revenue."
+            "Plenty of stores look fine and still leak orders. Checkout asks too much, cash on delivery "
+            "is handled over WhatsApp, stock lives in a spreadsheet, and nobody can say what an order "
+            "really earned after courier and packaging costs.\n\n"
+            "I build and fix complete store systems, and the platform is your choice, not a limit. "
+            "Shopify if that suits you, WooCommerce on WordPress if you want control of your site, or a "
+            "custom-coded store when your products, pricing or delivery rules do not fit a template. "
+            "Already have a store on one of these? I work with what you have. No forced rebuild, no "
+            "migration just because I prefer another stack.\n\n"
+            "The system covers the whole run. Storefront and product pages, checkout with card payments "
+            "and cash on delivery, order confirmation, stock, customers and reports in one admin view, "
+            "plus the unglamorous parts that quietly cost sales: slow pages, broken redirects, missing "
+            "alt text and metadata across a big catalog. Those I can audit and fix in bulk, with your "
+            "approval before anything writes to your live store.\n\n"
+            "To be clear, technical fixes are not a rankings package. I will not promise positions or "
+            "revenue. What you get is a store that is easy to buy from, easy to run, and honest about "
+            "where every order stands."
         ),
-        "cta_text": "Send me your store URL and the issues you already see",
+        "cta_text": "Tell me what you sell and where your store runs today",
         "deliverables": [
-            ("A catalog and URL audit", "Products, collections and key templates checked for redirects, metadata, alt text and schema."),
-            ("Issues in priority order", "Broken paths and missing required fields first. Polish can wait."),
-            ("Fixes applied after your sign-off", "Redirects, schema, alt text and metadata written back through the Shopify Admin API."),
-            ("A scheduled re-check", "A regular crawl, so new 404s and blank fields show up without another manual sweep."),
+            ("A storefront that sells without friction", "Product pages, search and checkout that work properly on a phone, where most of your customers are."),
+            ("Payments and cash on delivery", "Card payments, COD confirmation and the order flow around them, set up so fake and duplicate orders stay rare."),
+            ("Orders, stock and customers in one place", "One admin view for the daily run. No spreadsheet on the side, no orders hiding in chat threads."),
+            ("Reports that show real margins", "Delivery, packaging and payment costs counted, so you can see what an order actually earned."),
+            ("SEO and speed fixes, in bulk", "Redirects, schema, alt text, titles and slow templates found across the catalog and fixed after your sign-off, then re-checked on a schedule."),
         ],
         "process_steps": [
-            ("Connect a staff or custom app", "Shopify Admin API access with only the scopes the audit and fixes need. Nothing extra."),
-            ("Crawl and sort the issues", "URLs, status codes, titles, descriptions, alt text and schema, grouped by type."),
-            ("You review before anything writes", "Proposed redirects and field changes in front of you first. Nothing touches the live store before that."),
-            ("Apply, then keep watching", "Approved changes go out in batches, and the scheduler watches for anything slipping back."),
+            ("Look at what you have", "Your current store, or your product list if you are starting fresh. Platform, catalog, payments, and where orders get stuck."),
+            ("Agree the right setup", "Stay on Shopify or WooCommerce, fix what is there, or build custom. I will say plainly which one your business actually needs."),
+            ("Build and connect", "Storefront, checkout, payments, admin and any automation around orders and customer messages."),
+            ("Launch and keep watch", "Checks before go-live, then scheduled re-checks so broken pages and blank fields show up early."),
         ],
         "use_cases": [
-            ("Product images with no alt text", "Found across the catalog and updated in bulk, after you've reviewed them."),
-            ("Old URLs left by a theme or app", "Dead collection and product paths mapped to current URLs instead of rotting in Search Console."),
-            ("Schema that doesn't match the page", "Product and collection structured data brought in line with what the template actually shows."),
+            ("A Shopify store that needs more than a theme", "Custom checkout rules, order handling, bulk SEO fixes and automation, without leaving Shopify."),
+            ("WooCommerce that has outgrown its plugins", "Speed, checkout and admin cleaned up on WordPress, or a custom layer where plugins keep fighting each other."),
+            ("Products a template cannot handle", "Odd pricing, bundles, delivery zones or approval steps. A custom store built around how you actually sell."),
         ],
         "faqs": [
-            ("Will this get me to page one?", "No, and I won't sell it that way. This makes your store easier for crawlers to understand and removes technical blockers. Rankings also depend on content, links, competition and Google. None of that is in my control."),
-            ("Can it edit live products without me?", "Only if you ask for that. The default is a review queue. Letting software write to a live catalog unattended is your decision to make."),
-            ("Does this replace a content SEO retainer?", "No. It doesn't write blog posts, build links or manage ads. It's the technical layer. Redirects, schema, alt text, metadata, and an audit that keeps running."),
+            ("My store is already on Shopify or WordPress. Do I have to move?", "No. I work on Shopify, WooCommerce and WordPress stores as they are, and on custom-coded stores too. Moving platforms only comes up if the current one genuinely cannot do what you need, and I will show you why before suggesting it."),
+            ("Can you build a store from scratch instead?", "Yes. If you have products and no store yet, we pick the platform together based on your catalog, budget and how much control you want. Sometimes that is Shopify, sometimes WooCommerce, sometimes custom code."),
+            ("Will the SEO work get me to page one?", "I will not sell it that way. Fixing redirects, schema, alt text and speed removes technical blockers and makes your store easier to crawl. Rankings also depend on content, links and competition, which nobody honest can guarantee."),
+            ("Can fixes go live without asking me first?", "Only if you ask for that. The default is a review list you approve. Software writing to a live catalog unattended is your decision to make."),
         ],
         "media": [
-            ("Automated Shopify technical SEO. Audit the store, sort issues by priority, apply approved fixes like redirects, schema, alt text and metadata, then keep monitoring. Rankings are not guaranteed.", "Explainer video of an automated Shopify technical SEO audit and fix workflow"),
+            ("A store audit in action. Issues across the catalog get found and sorted by priority, approved fixes like redirects, schema, alt text and metadata get applied, then the store keeps being watched on a schedule.", "Explainer video of a store audit and bulk fix workflow"),
         ],
     },
 }

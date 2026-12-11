@@ -90,7 +90,7 @@ SEED_SERVICE_MEDIA = [
         ],
     },
     {
-        "slug": "django-backend-development",
+        "slug": "custom-software-backend-systems",
         "cover": "custom-development.jpg",
         "videos": [
             {
@@ -130,7 +130,7 @@ SEED_SERVICE_MEDIA = [
         ],
     },
     {
-        "slug": "nextjs-nuxt-websites",
+        "slug": "websites-web-platforms",
         "cover": "custom-development.jpg",
         "videos": [
             {
@@ -150,7 +150,7 @@ SEED_SERVICE_MEDIA = [
         ],
     },
     {
-        "slug": "shopify-technical-seo-automation",
+        "slug": "online-stores-ecommerce",
         "cover": "shopify-seo.jpg",
         "videos": [
             {
