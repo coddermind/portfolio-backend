@@ -113,6 +113,21 @@ DEFAULT_SERVICES = [
         ],
     },
     {
+        "slug": "social-media-marketing-automation",
+        "title": "Social Media Marketing, Automated",
+        "tagline": "Placeholder, replaced by humanized copy below.",
+        "description": "Placeholder, replaced by humanized copy below.",
+        "icon": "campaign",
+        "cta_text": "Tell me about your pages and what you sell",
+        "tech_stack": ["Meta Graph API", "LinkedIn API", "Django", "AI Content", "Scheduling"],
+        "order": 1,
+        "is_published": True,
+        "deliverables": [{"order": i, "title": "Placeholder", "description": "Placeholder."} for i in range(5)],
+        "process_steps": [{"order": i, "title": "Placeholder", "description": "Placeholder."} for i in range(4)],
+        "use_cases": [{"order": i, "title": "Placeholder", "description": "Placeholder."} for i in range(3)],
+        "faqs": [{"order": i, "question": "Placeholder?", "answer": "Placeholder."} for i in range(4)],
+    },
+    {
         "slug": "ai-agents",
         "title": "Agentic AI for Business Operations",
         "tagline": "Agents that call your APIs, respect roles, and confirm before they create anything.",
@@ -136,7 +151,7 @@ DEFAULT_SERVICES = [
             "LangChain",
             "Redis",
         ],
-        "order": 1,
+        "order": 2,
         "is_published": True,
         "deliverables": [
             {
@@ -245,7 +260,7 @@ DEFAULT_SERVICES = [
         "icon": "manage_search",
         "cta_text": "Show me the documents the bot should know",
         "tech_stack": ["Django", "Next.js", "LangChain", "FAISS", "Embeddings", "Python"],
-        "order": 2,
+        "order": 3,
         "is_published": True,
         "deliverables": [
             {
@@ -361,7 +376,7 @@ DEFAULT_SERVICES = [
             "Redis",
             "Python",
         ],
-        "order": 3,
+        "order": 4,
         "is_published": True,
         "deliverables": [
             {
@@ -477,7 +492,7 @@ DEFAULT_SERVICES = [
             "Redis",
             "Cloudflare R2",
         ],
-        "order": 4,
+        "order": 5,
         "is_published": True,
         "deliverables": [
             {
@@ -587,7 +602,7 @@ DEFAULT_SERVICES = [
         "icon": "web",
         "cta_text": "Share the pages that have to exist at launch",
         "tech_stack": ["Next.js", "Nuxt", "Django REST Framework", "REST APIs"],
-        "order": 5,
+        "order": 6,
         "is_published": True,
         "deliverables": [
             {
@@ -705,7 +720,7 @@ DEFAULT_SERVICES = [
             "Background Jobs",
             "Python",
         ],
-        "order": 6,
+        "order": 7,
         "is_published": True,
         "deliverables": [
             {

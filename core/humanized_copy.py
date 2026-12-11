@@ -3,6 +3,52 @@
 
 
 SERVICES = {
+    "social-media-marketing-automation": {
+        "title": "Social Media Marketing, Automated",
+        "tagline": "Your pages keep posting, replying and reporting, even when nobody on your team has time for marketing.",
+        "description": (
+            "Most businesses know they should post regularly. Then a busy week happens, the page goes quiet, "
+            "and comments sit unanswered. Hiring someone just for social media is expensive, and doing it yourself "
+            "usually means it happens last, if it happens at all.\n\n"
+            "I build a marketing system around your business. You give it your website, it learns what you sell, "
+            "who you sell to and how you talk, and you confirm what it understood. From there it plans content around "
+            "your goal, whether that is leads, bookings or sales, writes the posts, and lines them up for Facebook, "
+            "Instagram and LinkedIn. You approve before anything goes out. One click, or you tweak the wording first.\n\n"
+            "After publishing, common comments and messages get answered for you. Price, timings, how to book, that "
+            "sort of thing. Anything tricky gets flagged for a person instead of guessed at. And once a week you get "
+            "a simple report: what people reacted to, what brought enquiries, and what the system will do more of next.\n\n"
+            "I have already built this for international clients, so this is not an experiment. It is a working system "
+            "I can set up around your business, your pages and your tone."
+        ),
+        "cta_text": "Tell me about your pages and what you sell",
+        "deliverables": [
+            ("A system that knows your business", "It reads your website and builds a knowledge base about your services, prices and customers. You check it and correct anything before it writes a word."),
+            ("A content plan with a point", "Posts planned around what you actually want. More bookings, more enquiries, more sales. Not random quotes to fill the feed."),
+            ("Posts written and ready to approve", "Captions and creatives prepared for each platform. You approve, edit or reject. Nothing publishes behind your back."),
+            ("Publishing and replies handled", "Posts go out on schedule to Facebook, Instagram and LinkedIn. Common questions get auto replies, and anything sensitive waits for you."),
+            ("A weekly report you can read", "Reactions, comments, reach and enquiries in one place, plus what the system learned and will change next week."),
+        ],
+        "process_steps": [
+            ("Give it your website", "The system reads your site and drafts what it learned about your business. You confirm or fix it."),
+            ("Set the goal and the tone", "Leads, bookings or sales, and how formal or friendly your posts should sound."),
+            ("Approve the first batch", "You see the plan and the first posts before anything is scheduled. We adjust until it sounds like you."),
+            ("Let it run, check the report", "Publishing and replies happen on their own. You review the weekly report and approve the next batch in minutes."),
+        ],
+        "use_cases": [
+            ("A page that went quiet months ago", "Regular posting again, without adding marketing to anyone's job description."),
+            ("Enquiries sitting in comments", "Price and booking questions answered quickly, day or night, with a human stepping in when it matters."),
+            ("More than one business or brand", "Each business gets its own agent, knowledge and campaigns. Nothing gets mixed up between them."),
+        ],
+        "faqs": [
+            ("Will it post without asking me?", "Not unless you want it to. The default is that you approve posts before they go out. Once you trust the output, you can loosen that. Your call, not mine."),
+            ("What if it replies to a customer wrongly?", "Auto replies only cover the common, safe questions, using information you confirmed. Anything unusual, negative or sensitive gets flagged for a person. It does not guess with your customers."),
+            ("Which platforms does it cover?", "Facebook, Instagram and LinkedIn are the usual ones, including scheduled publishing and engagement tracking. If your customers are somewhere else, tell me and I will check what their API allows."),
+            ("Do I need a marketing team as well?", "No. That is rather the point. You approve posts and read a short weekly report. The planning, writing, scheduling and routine replies are handled by the system."),
+        ],
+        "media": [
+            ("A short animated walkthrough of the marketing system. Your website goes in, posts get planned and approved, publishing and replies run on their own, and a weekly report shows what is working.", "Animated demo of a social media marketing automation system"),
+        ],
+    },
     "ai-automation": {
         "title": "Workflow Automation",
         "tagline": "The copy-paste work your team does every day, done by a system instead.",
