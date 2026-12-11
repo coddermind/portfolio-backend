@@ -13,6 +13,18 @@ from django.db import transaction
 
 SEED_MEDIA_DIR = Path(__file__).resolve().parent / "seed_media"
 
+# Voiced explainer videos are served from the frontend; see migration 0016.
+VOICED_VIDEO_URLS = {
+    ("online-stores-ecommerce", 0): "https://muhammadabrar.com/videos/services/online-stores-ecommerce-voiced.mp4",
+    ("websites-web-platforms", 0): "https://muhammadabrar.com/videos/services/websites-web-platforms-voiced.mp4",
+    ("custom-software-backend-systems", 0): "https://muhammadabrar.com/videos/services/custom-software-backend-systems-voiced.mp4",
+    ("ai-automation", 0): "https://muhammadabrar.com/videos/services/ai-automation-voiced.mp4",
+    ("ai-automation", 1): "https://muhammadabrar.com/videos/services/ai-automation-documents-voiced.mp4",
+    ("ai-agents", 0): "https://muhammadabrar.com/videos/services/ai-agents-voiced.mp4",
+    ("rag-ai-chatbots", 0): "https://muhammadabrar.com/videos/services/rag-ai-chatbots-voiced.mp4",
+    ("api-integrations", 0): "https://muhammadabrar.com/videos/services/api-integrations-voiced.mp4",
+}
+
 SEED_SERVICE_MEDIA = [
     {
         "slug": "ai-automation",
@@ -232,6 +244,11 @@ def seed_service_media(apps=None, media_dir: Path | None = None) -> dict:
                     caption=video["caption"],
                     alt_text=video["alt_text"],
                 )
+                # Historical models in old migrations may not have this field yet.
+                if any(f.name == "external_url" for f in ServiceMedia._meta.fields):
+                    item.external_url = VOICED_VIDEO_URLS.get(
+                        (spec["slug"], video["order"]), ""
+                    )
                 video_path = media_dir / video["file"]
                 poster_path = media_dir / video["poster"]
                 _attach(

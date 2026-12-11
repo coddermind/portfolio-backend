@@ -325,6 +325,11 @@ class ServiceMedia(models.Model):
         upload_to="services/gallery/",
         validators=[validate_media_file],
     )
+    external_url = models.URLField(
+        blank=True,
+        default="",
+        help_text="Optional hosted URL that overrides the uploaded file, used for voiced explainer videos served from the frontend.",
+    )
     poster = models.ImageField(
         upload_to="services/posters/",
         blank=True,

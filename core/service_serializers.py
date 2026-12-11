@@ -7,7 +7,7 @@ def serialize_service_media(item: ServiceMedia, request) -> dict:
         "id": item.id,
         "order": item.order,
         "media_type": item.media_type,
-        "url": absolute_media_url(request, item.file),
+        "url": item.external_url or absolute_media_url(request, item.file),
         "poster_url": absolute_media_url(request, item.poster) if item.poster else None,
         "caption": item.caption,
         "alt_text": item.alt_text,
