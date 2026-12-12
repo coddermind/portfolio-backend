@@ -44,6 +44,8 @@ def _send_email(*, to, subject, text, html_body, reply_to=None):
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "muhammadabrar.com contact form (Django)",
         },
         method="POST",
     )
