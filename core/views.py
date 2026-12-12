@@ -178,6 +178,10 @@ def contact_submit(request):
     email = (request.data.get("email") or "").strip()
     subject = (request.data.get("subject") or "").strip()
     message = (request.data.get("message") or "").strip()
+    # Honeypot: real visitors never see or fill this field.
+    honeypot = (request.data.get("website") or "").strip()
+    if honeypot:
+        return Response({"detail": "Message received."}, status=status.HTTP_201_CREATED)
 
     if not name or not email or not message:
         return Response(
@@ -185,7 +189,32 @@ def contact_submit(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    ContactMessage.objects.create(name=name, email=email, subject=subject, message=message)
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    try:
+        validate_email(email)
+    except ValidationError:
+        return Response(
+            {"detail": "Please enter a valid email address."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    contact_message = ContactMessage.objects.create(
+        name=name[:200], email=email, subject=subject[:200], message=message[:5000]
+    )
+
+    # Emails are best effort: the saved message above is the source of truth,
+    # so a mail problem must never fail the visitor's submission.
+    try:
+        from core.contact_email import send_contact_emails
+
+        send_contact_emails(contact_message)
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).exception("Contact email sending failed")
+
     return Response({"detail": "Message received."}, status=status.HTTP_201_CREATED)
 
 

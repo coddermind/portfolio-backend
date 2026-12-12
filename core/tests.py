@@ -411,3 +411,66 @@ class OwnerLanguageCopyTests(TestCase):
         service.refresh_from_db()
         self.assertEqual(service.faqs.count(), 5)
         self.assertEqual(service.deliverables.count(), 5)
+
+
+class ContactEmailTests(TestCase):
+    def _post(self, **overrides):
+        payload = {
+            "name": "Test Visitor",
+            "email": "visitor@example.com",
+            "subject": "Online Stores That Sell and Follow Up",
+            "message": "Hello, I run a small store.",
+        }
+        payload.update(overrides)
+        return APIClient().post("/api/contact/", payload, format="json")
+
+    @override_settings(RESEND_API_KEY="test-key")
+    def test_submission_sends_owner_and_confirmation_emails(self):
+        sent = []
+
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def fake_urlopen(request, timeout=None):
+            sent.append(json.loads(request.data.decode("utf-8")))
+            return FakeResponse()
+
+        with patch("core.contact_email.urllib.request.urlopen", fake_urlopen):
+            response = self._post()
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(len(sent), 2)
+        owner, confirmation = sent
+        self.assertEqual(owner["to"], ["itxabrar7862580@gmail.com"])
+        self.assertEqual(owner["reply_to"], "visitor@example.com")
+        self.assertIn("contact@muhammadabrar.com", owner["from"])
+        self.assertIn("Hello, I run a small store.", owner["text"])
+        self.assertEqual(confirmation["to"], ["visitor@example.com"])
+        self.assertEqual(confirmation["reply_to"], "contact@muhammadabrar.com")
+        for payload in sent:
+            self.assertNotIn("—", payload["text"] + payload["html"] + payload["subject"])
+
+    @override_settings(RESEND_API_KEY="")
+    def test_missing_key_still_saves_message(self):
+        from core.models import ContactMessage
+
+        response = self._post()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(ContactMessage.objects.count(), 1)
+
+    def test_honeypot_is_silently_dropped(self):
+        from core.models import ContactMessage
+
+        response = self._post(website="http://spam.example")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(ContactMessage.objects.count(), 0)
+
+    def test_invalid_email_rejected(self):
+        response = self._post(email="not-an-email")
+        self.assertEqual(response.status_code, 400)

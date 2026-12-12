@@ -196,6 +196,18 @@ else:
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# ── Contact form email (Resend) ─────────────────────────────────────
+# RESEND_API_KEY is set in the Coolify backend app environment.
+# The muhammadabrar.com domain must stay verified in Resend
+# (DKIM TXT + send subdomain SPF/MX records in Cloudflare DNS).
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+CONTACT_FROM_EMAIL = os.getenv(
+    "CONTACT_FROM_EMAIL", "Muhammad Abrar <contact@muhammadabrar.com>"
+).strip()
+CONTACT_NOTIFY_EMAIL = os.getenv(
+    "CONTACT_NOTIFY_EMAIL", "itxabrar7862580@gmail.com"
+).strip()
+
 # ── CORS / CSRF / Frontend ──────────────────────────────────────────
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
