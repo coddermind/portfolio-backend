@@ -24,7 +24,7 @@ from core.utils import absolute_media_url as _absolute_media_url
 User = get_user_model()
 
 
-def _build_profile_payload(user, request):
+def _build_profile_payload(user, request, include_private=True):
     profile, _ = Profile.objects.get_or_create(user=user)
     picture_url = None
     if profile.profile_picture:
@@ -41,7 +41,7 @@ def _build_profile_payload(user, request):
         "last_name": user.last_name,
         "full_name": user.full_name,
         "email": contact_email,
-        "login_email": user.email,
+        "login_email": user.email if include_private else "",
         "profile_picture": picture_url,
         "about_description": profile.about_description,
         "job_title": profile.job_title,
@@ -92,7 +92,7 @@ def public_profile(request):
                 "cv_file": None,
             }
         )
-    return Response(_build_profile_payload(user, request))
+    return Response(_build_profile_payload(user, request, include_private=False))
 
 
 @api_view(["GET"])
