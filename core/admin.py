@@ -292,7 +292,7 @@ class BlogPostAdmin(admin.ModelAdmin):
         ),
         (
             "Cover",
-            {"fields": ("cover_image", "cover_alt", "cover_preview_large")},
+            {"fields": ("cover_image", "cover_external_url", "cover_alt", "cover_preview_large")},
         ),
         (
             "SEO",

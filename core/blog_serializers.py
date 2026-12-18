@@ -29,7 +29,7 @@ def serialize_blog_post_summary(post: BlogPost, request) -> dict:
         "cover_image": (
             absolute_media_url(request, post.cover_image)
             if post.cover_image
-            else None
+            else (post.cover_external_url or None)
         ),
         "cover_alt": post.cover_alt,
         "category": post.category,

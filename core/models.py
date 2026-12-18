@@ -389,6 +389,11 @@ class BlogPost(models.Model):
         validators=[validate_image_file],
     )
     cover_alt = models.CharField(max_length=200, blank=True, default="")
+    cover_external_url = models.URLField(
+        blank=True,
+        default="",
+        help_text="Cover hosted elsewhere (e.g. frontend public folder). Uploaded cover wins.",
+    )
     meta_title = models.CharField(max_length=200, blank=True, default="")
     meta_description = models.CharField(max_length=300, blank=True, default="")
     category = models.CharField(max_length=100, blank=True, default="")

@@ -22,6 +22,7 @@ BLOG_POSTS = [
         "is_published": True,
         "published_at": "2026-12-08T09:00:00+00:00",
         "cover_alt": "A small business owner comparing two website quotes on paper at a desk",
+        "cover_external_url": "https://muhammadabrar.com/blog-covers/how-much-does-a-small-business-website-cost.jpg",
         "content": """If you have two website quotes in front of you and one is three times the other, you are not looking at two prices for the same thing. You are looking at two different scopes, and usually neither quote explains the difference in plain words. I build complete business systems for owners, and this is the honest way I would price a website if I were sitting on your side of the desk.
 
 ## The short answer, by country and by route
@@ -126,6 +127,7 @@ Owners ask me the same five questions about price, ownership and timing. The sho
         "is_published": True,
         "published_at": "2026-12-10T09:00:00+00:00",
         "cover_alt": "A business owner checking a quiet website enquiry inbox on a phone",
+        "cover_external_url": "https://muhammadabrar.com/blog-covers/why-is-my-website-not-getting-enquiries.jpg",
         "content": """Before you pay anyone to rebuild your website, do one thing. Send yourself a test enquiry from your own phone, exactly like a customer would. Then wait and see where it lands, how long it takes, and whether anyone would notice it. I have seen owners discover a broken form, a dead email address or enquiries sitting in a spam folder in five minutes. That one test can save you the cost of a rebuild you did not need.
 
 A website that gets visits but no enquiries usually has one of four problems. The contact route is broken. There is not enough traffic. The traffic does not trust or understand the page. Or it is the wrong traffic entirely. Check them in that order, because the first one is free to fix and the last one is the most expensive to chase.
@@ -228,6 +230,7 @@ These are the questions owners ask me when the site feels dead but the bills kee
         "is_published": True,
         "published_at": "2026-12-12T09:00:00+00:00",
         "cover_alt": "A phone showing a new customer enquiry being answered within minutes",
+        "cover_external_url": "https://muhammadabrar.com/blog-covers/how-fast-should-you-reply-to-a-new-enquiry.jpg",
         "content": """The short answer is five minutes. If someone enquires through your website, WhatsApp, Instagram or a missed call, the first helpful reply should reach them within five minutes when you can manage it, and they should never sit in silence until morning. Not because five is a magic number, but because that is when the person is still holding their phone, still thinking about the problem, and still choosing who to trust.
 
 I build reply systems for owners, so let me show you what the research actually says, including the parts people usually leave out.
@@ -316,6 +319,7 @@ Owners usually ask whether automatic replies annoy people and what to do at nigh
         "is_published": True,
         "published_at": "2026-12-15T09:00:00+00:00",
         "cover_alt": "A tradesperson on a job while a customer call goes unanswered on a phone",
+        "cover_external_url": "https://muhammadabrar.com/blog-covers/what-does-a-missed-call-cost-your-business.jpg",
         "content": """Most owners believe they answer almost every call. Then they check the call log properly, including evenings, weekends and the calls that rang out while the team was busy, and the number is worse than they thought. This post gives you one honest formula to price those missed calls with your own numbers, because a blended average from the internet is not your number.
 
 ## The honest formula: job value times booking rate
@@ -406,6 +410,7 @@ Owners ask how many calls they really miss and whether customers accept a text b
         "is_published": True,
         "published_at": "2026-12-17T09:00:00+00:00",
         "cover_alt": "A clinic receptionist replying to patient WhatsApp messages on a phone",
+        "cover_external_url": "https://muhammadabrar.com/blog-covers/whatsapp-automation-cost-uae.jpg",
         "content": """If your customers are in the UAE, they probably message you on WhatsApp before they ever call or email. So the question is not whether WhatsApp matters. It is whether the free WhatsApp Business app is enough for your business, or whether automation through the official API is worth paying for, and what it really costs each month. I build these systems, and the honest answer starts with three separate costs that many quotes blur together.
 
 Figures in this post were checked in December 2026. Meta changes its rates from time to time, so confirm the current numbers on the official Meta pricing page before you sign anything.
@@ -537,6 +542,10 @@ def seed_blog_posts(apps=None) -> dict:
                 else None
             ),
         }
+        # Historical models in older migrations may not have this field yet.
+        if any(f.name == "cover_external_url" for f in BlogPost._meta.fields):
+            defaults["cover_external_url"] = payload.get("cover_external_url", "")
+
         post, was_created = BlogPost.objects.update_or_create(
             slug=payload["slug"],
             defaults=defaults,
