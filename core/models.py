@@ -121,6 +121,11 @@ class Project(models.Model):
     short_description = models.TextField()
     full_description = models.TextField(blank=True, default="")
     image = models.ImageField(upload_to="projects/", blank=True, null=True)
+    image_external_url = models.URLField(
+        blank=True,
+        default="",
+        help_text="Cover hosted elsewhere (e.g. frontend public folder). Uploaded image wins.",
+    )
     tags = models.JSONField(default=list, blank=True)
     goal = models.TextField(blank=True, default="")
     result = models.TextField(blank=True, default="")

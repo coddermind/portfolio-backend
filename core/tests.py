@@ -73,7 +73,12 @@ class AnonymizeClientProjectsTests(TestCase):
 
         logs_again = anonymize_client_projects(apps, dry_run=False)
         self.assertTrue(all("Already anonymized" in line or "No database row" in line for line in logs_again))
-        self.assertEqual(Project.objects.count(), 3)
+        # 3 renamed here + 1 seeded by migration 0025.
+        self.assertEqual(Project.objects.count(), 4)
+        seeded = Project.objects.get(slug="ai-marketing-operations-system")
+        self.assertEqual(seeded.order, 1)
+        self.assertFalse(_blob_has_client_name(seeded.title))
+        self.assertFalse(_blob_has_client_name(seeded.full_description))
 
     def test_dry_run_does_not_write(self):
         spec = PROJECT_RENAMES[0]

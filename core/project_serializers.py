@@ -12,7 +12,11 @@ def serialize_project_image(image: ProjectImage, request) -> dict:
 
 
 def serialize_project(project: Project, request) -> dict:
-    image_url = _absolute_media_url(request, project.image) if project.image else None
+    image_url = (
+        _absolute_media_url(request, project.image)
+        if project.image
+        else (project.image_external_url or None)
+    )
 
     return {
         "id": project.id,
