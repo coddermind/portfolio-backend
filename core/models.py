@@ -375,6 +375,66 @@ class ServiceMedia(models.Model):
         super().save(*args, **kwargs)
 
 
+class BlogPost(models.Model):
+    slug = models.SlugField(max_length=160, unique=True)
+    title = models.CharField(max_length=200)
+    excerpt = models.CharField(max_length=300)
+    content = models.TextField(
+        help_text="Article body in Markdown. Headings, lists and links are rendered by the frontend.",
+    )
+    cover_image = models.ImageField(
+        upload_to="blog/covers/",
+        blank=True,
+        null=True,
+        validators=[validate_image_file],
+    )
+    cover_alt = models.CharField(max_length=200, blank=True, default="")
+    meta_title = models.CharField(max_length=200, blank=True, default="")
+    meta_description = models.CharField(max_length=300, blank=True, default="")
+    category = models.CharField(max_length=100, blank=True, default="")
+    tags = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='JSON list of tags, e.g. ["website cost", "small business"].',
+    )
+    related_service = models.ForeignKey(
+        Service,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="blog_posts",
+    )
+    is_published = models.BooleanField(default=False)
+    published_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-published_at", "-id"]
+        verbose_name = "blog post"
+        verbose_name_plural = "blog posts"
+
+    def __str__(self):
+        return self.title
+
+
+class BlogPostFAQ(models.Model):
+    post = models.ForeignKey(
+        BlogPost, on_delete=models.CASCADE, related_name="faqs"
+    )
+    order = models.PositiveIntegerField(default=0)
+    question = models.CharField(max_length=300)
+    answer = models.TextField()
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "blog FAQ"
+        verbose_name_plural = "blog FAQs"
+
+    def __str__(self):
+        return self.question
+
+
 class ContactMessage(models.Model):
     name = models.CharField(max_length=200)
     email = models.EmailField()

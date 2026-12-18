@@ -9,6 +9,8 @@ from core.validators import media_type_from_filename
 
 from .forms import ProfileAdminForm, ProfilePasswordForm
 from .models import (
+    BlogPost,
+    BlogPostFAQ,
     ContactMessage,
     EducationItem,
     HeroMetric,
@@ -221,6 +223,88 @@ class ServiceAdmin(admin.ModelAdmin):
         (
             "Meta",
             {"fields": ("updated_at",)},
+        ),
+    )
+
+    @admin.display(description="Cover")
+    def cover_preview(self, obj):
+        return _media_preview(obj.cover_image, "image")
+
+    @admin.display(description="Cover preview")
+    def cover_preview_large(self, obj):
+        if not obj.cover_image:
+            return "-"
+        return format_html(
+            '<img src="{}" alt="" style="max-height:180px;max-width:320px;'
+            'object-fit:cover;border-radius:12px;" />',
+            obj.cover_image.url,
+        )
+
+
+class BlogPostFAQInline(OrderedInline):
+    model = BlogPostFAQ
+    fields = ("order", "question", "answer")
+
+
+@admin.register(BlogPost)
+class BlogPostAdmin(admin.ModelAdmin):
+    list_display = (
+        "cover_preview",
+        "title",
+        "slug",
+        "category",
+        "published_at",
+        "is_published",
+    )
+    list_display_links = ("cover_preview", "title")
+    list_editable = ("is_published",)
+    list_filter = ("is_published", "category", "related_service")
+    search_fields = ("title", "slug", "excerpt", "content", "category")
+    prepopulated_fields = {"slug": ("title",)}
+    ordering = ("-published_at", "-id")
+    readonly_fields = ("cover_preview_large", "created_at", "updated_at")
+    inlines = [BlogPostFAQInline]
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == "content":
+            kwargs["widget"] = forms.Textarea(attrs={"rows": 30, "cols": 100})
+        elif db_field.name in ("excerpt", "meta_description"):
+            kwargs["widget"] = forms.Textarea(attrs={"rows": 3, "cols": 80})
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+    fieldsets = (
+        (
+            "Listing",
+            {
+                "fields": (
+                    "title",
+                    "slug",
+                    "excerpt",
+                    "category",
+                    "tags",
+                    "related_service",
+                )
+            },
+        ),
+        (
+            "Article",
+            {"fields": ("content",)},
+        ),
+        (
+            "Cover",
+            {"fields": ("cover_image", "cover_alt", "cover_preview_large")},
+        ),
+        (
+            "SEO",
+            {"fields": ("meta_title", "meta_description")},
+        ),
+        (
+            "Publishing",
+            {"fields": ("is_published", "published_at")},
+        ),
+        (
+            "Meta",
+            {"fields": ("created_at", "updated_at")},
         ),
     )
 

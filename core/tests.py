@@ -16,7 +16,8 @@ from core.management.commands.anonymize_client_projects import (
     PROJECT_RENAMES,
     anonymize_client_projects,
 )
-from core.models import Project, ProjectImage, Service, ServiceMedia
+from core.blog_defaults import BLOG_POSTS, seed_blog_posts
+from core.models import BlogPost, BlogPostFAQ, Project, ProjectImage, Service, ServiceMedia
 from core.service_defaults import DEFAULT_SERVICES, seed_services
 from core.service_media_seed import SEED_MEDIA_DIR, SEED_SERVICE_MEDIA, seed_service_media
 
@@ -474,3 +475,140 @@ class ContactEmailTests(TestCase):
     def test_invalid_email_rejected(self):
         response = self._post(email="not-an-email")
         self.assertEqual(response.status_code, 400)
+
+
+class BlogAPITests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def _make_post(self, slug, **overrides):
+        defaults = {
+            "title": f"Post {slug}",
+            "excerpt": "Short excerpt.",
+            "content": "Body text for testing.",
+            "is_published": True,
+        }
+        defaults.update(overrides)
+        return BlogPost.objects.create(slug=slug, **defaults)
+
+    def test_list_returns_seeded_published_posts_newest_first(self):
+        response = self.client.get("/api/blog/")
+        self.assertEqual(response.status_code, 200)
+        slugs = [item["slug"] for item in response.data]
+        self.assertEqual(
+            slugs,
+            [
+                "whatsapp-automation-cost-uae",
+                "what-does-a-missed-call-cost-your-business",
+                "how-fast-should-you-reply-to-a-new-enquiry",
+                "why-is-my-website-not-getting-enquiries",
+                "how-much-does-a-small-business-website-cost",
+            ],
+        )
+        first = response.data[0]
+        self.assertNotIn("content", first)
+        self.assertGreaterEqual(first["reading_time_minutes"], 1)
+        self.assertEqual(first["related_service"]["slug"], "ai-agents")
+        self.assertIn("title", first["related_service"])
+        self.assertIn("tagline", first["related_service"])
+
+    def test_draft_future_and_undated_posts_are_hidden(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        now = timezone.now()
+        self._make_post(
+            "draft-post", is_published=False, published_at=now - timedelta(days=1)
+        )
+        self._make_post("future-post", published_at=now + timedelta(days=7))
+        self._make_post("undated-post", published_at=None)
+
+        response = self.client.get("/api/blog/")
+        slugs = [item["slug"] for item in response.data]
+        for hidden in ("draft-post", "future-post", "undated-post"):
+            self.assertNotIn(hidden, slugs)
+            detail = self.client.get(f"/api/blog/{hidden}/")
+            self.assertEqual(detail.status_code, 404)
+
+    def test_detail_has_content_faqs_related_service_and_related_posts(self):
+        response = self.client.get(
+            "/api/blog/how-much-does-a-small-business-website-cost/"
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.data
+        self.assertIn("## The short answer", data["content"])
+        self.assertTrue(data["meta_title"])
+        self.assertTrue(data["meta_description"])
+        self.assertEqual(len(data["faqs"]), 5)
+        self.assertEqual(
+            data["faqs"][0]["question"],
+            "How much does a website cost per year to run?",
+        )
+        self.assertEqual(
+            data["related_service"]["slug"], "websites-web-platforms"
+        )
+        related_slugs = [item["slug"] for item in data["related_posts"]]
+        self.assertLessEqual(len(related_slugs), 3)
+        self.assertNotIn(data["slug"], related_slugs)
+        # Same category post comes first.
+        self.assertEqual(
+            related_slugs[0], "why-is-my-website-not-getting-enquiries"
+        )
+
+    def test_seed_is_idempotent_and_restores_copy(self):
+        first = seed_blog_posts(apps)
+        second = seed_blog_posts(apps)
+        self.assertEqual(first["total"], 5)
+        self.assertEqual(second["created"], 0)
+        self.assertEqual(BlogPost.objects.count(), 5)
+        self.assertEqual(BlogPostFAQ.objects.count(), 25)
+
+        post = BlogPost.objects.get(slug=BLOG_POSTS[0]["slug"])
+        post.title = "Changed in admin"
+        post.save(update_fields=["title"])
+        BlogPostFAQ.objects.create(
+            post=post, order=99, question="Stale?", answer="Stale."
+        )
+        seed_blog_posts(apps)
+        post.refresh_from_db()
+        self.assertEqual(post.title, BLOG_POSTS[0]["title"])
+        self.assertEqual(post.faqs.count(), 5)
+        self.assertEqual(BlogPost.objects.count(), 5)
+
+    def test_seed_copy_guards(self):
+        blob = json.dumps(BLOG_POSTS)
+        self.assertNotIn("\u2014", blob)  # em dash
+        self.assertNotIn("\u2013", blob)  # en dash
+        self.assertNotIn("Tributan", blob)
+        lowered = blob.lower()
+        for banned in (
+            "guaranteed",
+            "we increased",
+            "our client",
+            "testimonial",
+            "98 percent open",
+            # The weak 78 percent first responder claim is named in the
+            # speed to lead post only to retire it, never as a fact.
+            "78 percent buy from",
+        ):
+            self.assertNotIn(banned, lowered)
+
+    def test_seed_posts_shape_and_internal_links(self):
+        self.assertEqual(len(BLOG_POSTS), 5)
+        for payload in BLOG_POSTS:
+            words = len(payload["content"].split())
+            self.assertGreaterEqual(words, 900, payload["slug"])
+            self.assertLessEqual(words, 1400, payload["slug"])
+            self.assertTrue(payload["is_published"])
+            self.assertTrue(payload["meta_title"])
+            self.assertTrue(payload["meta_description"])
+            self.assertTrue(payload["category"])
+            self.assertTrue(payload["tags"])
+            self.assertTrue(payload["cover_alt"])
+            self.assertGreaterEqual(len(payload["faqs"]), 4)
+            self.assertLessEqual(len(payload["faqs"]), 5)
+            self.assertIn("/services/", payload["content"])
+            self.assertIn("/blog/", payload["content"])
+            self.assertIn("/?view=contact", payload["content"])
+            self.assertIn("https://muhammadabrar.com", payload["content"])

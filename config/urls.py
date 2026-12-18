@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import path, re_path
 
+from core.blog_views import public_blog_detail, public_blog_list
 from core.education_views import (
     admin_education_detail_view,
     admin_education_list_view,
@@ -40,6 +41,8 @@ urlpatterns = [
     path("api/projects/<slug:slug>/", public_project_detail, name="public_project_detail"),
     path("api/services/", public_services_list, name="public_services_list"),
     path("api/services/<slug:slug>/", public_service_detail, name="public_service_detail"),
+    path("api/blog/", public_blog_list, name="public_blog_list"),
+    path("api/blog/<slug:slug>/", public_blog_detail, name="public_blog_detail"),
     path("api/contact/", contact_submit, name="contact_submit"),
     # Auth
     path("api/auth/csrf/", csrf_view, name="api_csrf"),
