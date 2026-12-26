@@ -20,7 +20,7 @@ DEFAULT_SERVICES = [
         "icon": "account_tree",
         "cta_text": "Tell me the workflow you want off your plate",
         "tech_stack": ["Reminders", "Follow-ups", "Invoices", "Handovers"],
-        "order": 4,
+        "order": 5,
         "is_published": True,
         "deliverables": [
             {
@@ -128,6 +128,21 @@ DEFAULT_SERVICES = [
         "faqs": [{"order": i, "question": "Placeholder?", "answer": "Placeholder."} for i in range(4)],
     },
     {
+        "slug": "whatsapp-automation",
+        "title": "WhatsApp Automation",
+        "tagline": "Placeholder, replaced by humanized copy below.",
+        "description": "Placeholder, replaced by humanized copy below.",
+        "icon": "chat",
+        "cta_text": "Tell me what your customers ask on WhatsApp",
+        "tech_stack": ["Order updates", "OTP codes", "AI replies", "Human handover"],
+        "order": 1,
+        "is_published": True,
+        "deliverables": [{"order": i, "title": "Placeholder", "description": "Placeholder."} for i in range(5)],
+        "process_steps": [{"order": i, "title": "Placeholder", "description": "Placeholder."} for i in range(4)],
+        "use_cases": [{"order": i, "title": "Placeholder", "description": "Placeholder."} for i in range(3)],
+        "faqs": [{"order": i, "question": "Placeholder?", "answer": "Placeholder."} for i in range(5)],
+    },
+    {
         "slug": "ai-agents",
         "title": "Agentic AI for Business Operations",
         "tagline": "Agents that call your APIs, respect roles, and confirm before they create anything.",
@@ -144,7 +159,7 @@ DEFAULT_SERVICES = [
         "icon": "smart_toy",
         "cta_text": "Describe the job you want an agent to do",
         "tech_stack": ["WhatsApp", "Instagram", "Email", "Booking links"],
-        "order": 5,
+        "order": 6,
         "is_published": True,
         "deliverables": [
             {
@@ -253,7 +268,7 @@ DEFAULT_SERVICES = [
         "icon": "manage_search",
         "cta_text": "Show me the documents the bot should know",
         "tech_stack": ["Your documents", "Source shown", "Human handover"],
-        "order": 6,
+        "order": 7,
         "is_published": True,
         "deliverables": [
             {
@@ -362,7 +377,7 @@ DEFAULT_SERVICES = [
         "icon": "api",
         "cta_text": "List the two systems that should talk",
         "tech_stack": ["Store", "Customer list", "Calendar", "Accounting"],
-        "order": 7,
+        "order": 8,
         "is_published": True,
         "deliverables": [
             {
@@ -471,7 +486,7 @@ DEFAULT_SERVICES = [
         "icon": "settings_suggest",
         "cta_text": "Send the API you wish you had",
         "tech_stack": ["Customers and bookings", "Admin panels", "Payments", "Reports"],
-        "order": 3,
+        "order": 4,
         "is_published": True,
         "deliverables": [
             {
@@ -581,7 +596,7 @@ DEFAULT_SERVICES = [
         "icon": "language",
         "cta_text": "Share the pages that have to exist at launch",
         "tech_stack": ["WordPress", "Custom code", "Booking", "Dashboards"],
-        "order": 2,
+        "order": 3,
         "is_published": True,
         "deliverables": [
             {
@@ -693,7 +708,7 @@ DEFAULT_SERVICES = [
         "icon": "storefront",
         "cta_text": "Send a store URL and the issues you already see",
         "tech_stack": ["Shopify", "WooCommerce", "Custom stores", "Payments and COD"],
-        "order": 1,
+        "order": 2,
         "is_published": True,
         "deliverables": [
             {

@@ -54,6 +54,52 @@ SERVICES = {
             ("A short animated walkthrough of the marketing system. Your website goes in, posts get planned and approved, publishing and replies run on their own, and a weekly report shows what is working.", "Animated demo of a social media marketing automation system"),
         ],
     },
+    "whatsapp-automation": {
+        "title": "WhatsApp Automation That Answers and Updates",
+        "tagline": "Order confirmations, delivery updates, OTP codes and fast replies on the official WhatsApp API.",
+        "description": (
+            "Your customer orders at night, then waits. No confirmation, no delivery update, no answer to a simple question. By morning they have messaged twice, or worse, refused the parcel because they were not sure it was real. For cash on delivery orders, that silence costs you the sale and the delivery fee.\n\n"
+            "I set up WhatsApp properly on the official Meta API, connected to your store or system. The moment an order is placed, the customer gets a clear confirmation. When it ships and when it is out for delivery, they get an update. Login and verification codes go out as proper authentication messages. Common questions get a fast AI reply in your words, day and night, and anything tricky or unhappy is handed to your team with the full chat, so a person always has the last word.\n\n"
+            "One honest point. Official WhatsApp has rules, and I follow them. Messages that start a conversation use templates Meta approves first. Marketing messages only go to customers who agreed to hear from you. No cold messaging strangers, no unofficial tools that can get your number banned. That is how your number stays safe and your messages keep landing."
+        ),
+        "costing_you": (
+            "Example only: a store takes 300 cash on delivery orders a month and 1 in 10 parcels comes back refused because the customer was unsure or unreachable. That is 30 returned parcels. If each return costs an example 300 rupees in delivery and packing, that is 9,000 rupees a month, before the lost sale itself. Your numbers will differ. Do this maths with your own.\n\n"
+            "The second cost is your team's time. The same questions all day. Where is my order, what is the price, do you deliver to my city. Every manual answer is minutes your team could spend packing, selling or serving."
+        ),
+        "what_changes": (
+            "Customers hear from you at every step without your team typing a word. Order confirmed, packed, shipped, out for delivery, delivered. Fewer refused parcels, fewer where is my order messages, and more trust because the updates come from your real business number.\n\n"
+            "Questions get a fast first reply at any hour, and your team only steps in where a human should. Every chat is logged in one place, so nothing depends on one person's phone."
+        ),
+        "cta_text": "Tell me what your customers ask on WhatsApp",
+        "deliverables": [
+            ("Official Meta API setup", "Your business number connected the right way, with your business name and profile verified. No unofficial tools, no ban risk from shortcuts."),
+            ("Order confirmation and updates", "Confirmation, shipping and delivery messages sent automatically from your store, in wording you approve."),
+            ("OTP and verification codes", "Login and checkout codes delivered as proper authentication templates, the way Meta requires."),
+            ("AI replies with human handover", "Common questions answered fast in your words. Tricky or unhappy customers go straight to your team with the full chat."),
+            ("Templates, opt-in and logs", "Message templates prepared for Meta approval, customer permission handled properly, and every message logged so you can see what was sent."),
+        ],
+        "process_steps": [
+            ("Check your number and business", "We confirm the number, business details and website Meta needs, and decide what happens to any existing WhatsApp app account on that number."),
+            ("Connect and verify", "The number is connected to the official API and verified by code. Your business name shows to customers, not a random number."),
+            ("Approve the message templates", "Order, delivery and code templates written in your words and sent to Meta for approval before anything goes live."),
+            ("Test, then go live", "Real test orders end to end. Confirmation, updates, replies and handover checked before your customers see it."),
+        ],
+        "use_cases": [
+            ("For example: a cash on delivery store", "Parcels come back refused because customers were not sure the order was real. A confirmation message right after ordering, then delivery updates, means fewer refusals and fewer wasted delivery fees."),
+            ("For example: a clinic or salon taking bookings", "Customers book, then forget. A WhatsApp confirmation and a reminder before the appointment cut no-shows, and common questions about price and timings get answered without staff stopping work."),
+            ("For example: a service business drowning in chats", "The same five questions all day on one staff phone. AI answers the routine ones instantly, and anything serious lands with the team, with the full conversation attached."),
+        ],
+        "faqs": [
+            ("Is this the official WhatsApp API or a workaround?", "Official only. Your number connects through Meta's own system. Unofficial tools can get a business number banned, and I will not put your number at that risk."),
+            ("Can you message people who never contacted us?", "No, and you should be careful with anyone who promises that. WhatsApp rules need customer permission for marketing messages. What we can do is message your own customers who agreed, and reply fast to anyone who writes to you."),
+            ("What are templates and why do they need approval?", "When your business starts a conversation, like an order update, Meta requires a pre-approved template. I write them in your words and handle the approval. Inside a conversation the customer started, replies can be normal free text for a window of time."),
+            ("Will the AI reply wrongly to my customers?", "It only answers from information you confirmed, like prices, timings and delivery areas. Anything unusual, negative or sensitive goes to your team. It does not guess with your customers."),
+            ("What does Meta charge for messages?", "Meta charges per message conversation, and the price depends on the country and message type. It is usually small next to a refused parcel or a lost order. I will show you the expected cost for your volume before we start, so there are no surprises."),
+        ],
+        "media": [
+            ("A walkthrough of the official WhatsApp API setup in eight steps. Business details, the display name decision, removing the old app account, SMS verification, and what happens next.", "Explainer video of official WhatsApp API setup for a business"),
+        ],
+    },
     "online-stores-ecommerce": {
         "title": "Online Stores That Sell and Follow Up",
         "tagline": "A store with a clear checkout, abandoned cart follow-up and repeat buyer reminders built in.",
