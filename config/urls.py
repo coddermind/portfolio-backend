@@ -8,7 +8,13 @@ from core.education_views import (
     admin_education_list_view,
 )
 from core.lead_views import (
+    admin_lead_alerts_view,
     admin_lead_bulk_job_view,
+    admin_lead_draft_detail_view,
+    admin_lead_followup_view,
+    admin_lead_generate_sequence_view,
+    admin_lead_log_reply_view,
+    admin_lead_reply_draft_view,
     admin_lead_detail_view,
     admin_lead_send_view,
     admin_lead_settings_view,
@@ -76,6 +82,12 @@ urlpatterns = [
     path("api/admin/leads/bulk-send/<int:job_id>/", admin_lead_bulk_job_view, name="admin_lead_bulk_job"),
     path("api/admin/leads/<int:pk>/", admin_lead_detail_view, name="admin_lead_detail"),
     path("api/admin/leads/<int:pk>/send/", admin_lead_send_view, name="admin_lead_send"),
+    path("api/admin/leads/alerts/", admin_lead_alerts_view, name="admin_lead_alerts"),
+    path("api/admin/leads/<int:pk>/followup/", admin_lead_followup_view, name="admin_lead_followup"),
+    path("api/admin/leads/<int:pk>/generate-sequence/", admin_lead_generate_sequence_view, name="admin_lead_generate_sequence"),
+    path("api/admin/leads/<int:pk>/log-reply/", admin_lead_log_reply_view, name="admin_lead_log_reply"),
+    path("api/admin/leads/<int:pk>/reply-draft/", admin_lead_reply_draft_view, name="admin_lead_reply_draft"),
+    path("api/admin/leads/drafts/<int:draft_id>/", admin_lead_draft_detail_view, name="admin_lead_draft_detail"),
     # Django admin
     path("django-admin/", admin.site.urls),
 ]

@@ -485,6 +485,28 @@ class Lead(models.Model):
         MEDIUM = "medium", "Medium"
         LOW = "low", "Low"
 
+    class ServiceNeeded(models.TextChoices):
+        WHATSAPP_AUTOMATION = "whatsapp_automation", "WhatsApp automation"
+        WEBSITE = "website", "Website"
+        ONLINE_STORE = "online_store", "Online store"
+        BOOKING = "booking", "Booking system"
+        SOCIAL_MEDIA = "social_media", "Social media"
+        CRM_FOLLOW_UP = "crm_follow_up", "CRM / follow-up"
+        CUSTOM_SOFTWARE = "custom_software", "Custom software"
+        TAX_ACCOUNTANCY = "tax_accountancy", "Tax / accountancy team"
+        OTHER = "other", "Other"
+
+    class PayPotential(models.TextChoices):
+        HIGH = "high", "High"
+        MEDIUM = "medium", "Medium"
+        LOW = "low", "Low"
+        UNKNOWN = "unknown", "Unknown"
+
+    class PreferredChannel(models.TextChoices):
+        WHATSAPP = "whatsapp", "WhatsApp"
+        EMAIL = "email", "Email"
+        BOTH = "both", "Both"
+
     business_name = models.CharField(max_length=300)
     country = models.CharField(max_length=120, blank=True, default="")
     city = models.CharField(max_length=120, blank=True, default="")
@@ -508,6 +530,27 @@ class Lead(models.Model):
     )
     notes = models.TextField(blank=True, default="")
     campaign = models.CharField(max_length=200, blank=True, default="", db_index=True)
+    # Categorization: one primary service plus extra tags.
+    service_needed = models.CharField(
+        max_length=30, choices=ServiceNeeded.choices,
+        default=ServiceNeeded.WHATSAPP_AUTOMATION, db_index=True,
+    )
+    service_tags = models.JSONField(default=list, blank=True)
+    pay_potential = models.CharField(
+        max_length=10, choices=PayPotential.choices,
+        default=PayPotential.UNKNOWN, db_index=True,
+    )
+    pay_potential_reason = models.TextField(blank=True, default="")
+    language = models.CharField(max_length=60, blank=True, default="")
+    preferred_channel = models.CharField(
+        max_length=10, choices=PreferredChannel.choices,
+        default=PreferredChannel.WHATSAPP,
+    )
+    # Follow-up sequence (day 2 / 5 / 10 after first send), editable per lead.
+    followup_day2_message = models.TextField(blank=True, default="")
+    followup_day5_message = models.TextField(blank=True, default="")
+    followup_day10_message = models.TextField(blank=True, default="")
+    followup_step = models.PositiveSmallIntegerField(default=0)  # follow-ups already sent
     sent_at = models.DateTimeField(null=True, blank=True)
     last_error = models.TextField(blank=True, default="")
     # Normalized copies for the duplicate check (phone digits + business name).
@@ -628,3 +671,50 @@ class LeadBulkSendJob(models.Model):
 
     def __str__(self):
         return f"Bulk job {self.pk} {self.status} {self.current_index}/{len(self.lead_ids or [])}"
+
+
+class LeadReplyDraft(models.Model):
+    """Human-approved reply draft. Drafts are never auto-sent: an admin
+    must approve first, then explicitly send."""
+
+    class Kind(models.TextChoices):
+        REPLY = "reply", "Reply"
+        OBJECTION_PRICE = "objection_price", "Objection: price"
+        OBJECTION_TRUST = "objection_trust", "Objection: trust"
+        OBJECTION_TIMING = "objection_timing", "Objection: timing"
+        QUALIFY = "qualify", "Qualify (budget / need)"
+
+    class DraftStatus(models.TextChoices):
+        PENDING = "pending", "Pending approval"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+        SENT = "sent", "Sent"
+
+    lead = models.ForeignKey(Lead, on_delete=models.CASCADE, related_name="reply_drafts")
+    kind = models.CharField(max_length=30, choices=Kind.choices, default=Kind.REPLY)
+    incoming_message = models.TextField(blank=True, default="")
+    draft_text = models.TextField()
+    language = models.CharField(max_length=60, blank=True, default="")
+    tone = models.CharField(max_length=60, blank=True, default="friendly")
+    suggested_status = models.CharField(max_length=20, blank=True, default="")
+    status = models.CharField(
+        max_length=20, choices=DraftStatus.choices, default=DraftStatus.PENDING, db_index=True
+    )
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="lead_reply_drafts"
+    )
+    reviewed_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="lead_draft_reviews"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "lead reply draft"
+        verbose_name_plural = "lead reply drafts"
+
+    def __str__(self):
+        return f"Draft {self.pk} for lead {self.lead_id} ({self.status})"

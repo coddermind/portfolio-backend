@@ -23,7 +23,21 @@ from rest_framework.decorators import api_view, parser_classes, permission_class
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
-from core.models import Lead, LeadBulkSendJob, LeadSendLog, LeadSettings, normalize_phone
+from core.lead_messaging import (
+    default_followup_sequence,
+    detect_objection,
+    fill_default_followups,
+    generate_reply_draft,
+    suggest_status,
+)
+from core.models import (
+    Lead,
+    LeadBulkSendJob,
+    LeadReplyDraft,
+    LeadSendLog,
+    LeadSettings,
+    normalize_phone,
+)
 from core.permissions import IsSuperUser
 from core.waha import WahaError, waha_configured, waha_send_text, waha_status
 
@@ -31,12 +45,23 @@ LEAD_FIELDS = [
     "business_name", "country", "city", "niche", "website", "phone_whatsapp",
     "email", "problem", "service_angle", "first_message", "priority",
     "source_url", "status", "notes", "campaign",
+    "pay_potential_reason", "language",
+    "followup_day2_message", "followup_day5_message", "followup_day10_message",
 ]
+FOLLOWUP_OFFSETS_DAYS = [2, 5, 10]
+FOLLOWUP_FIELDS = [
+    "followup_day2_message", "followup_day5_message", "followup_day10_message",
+]
+# Follow-ups stop as soon as the lead engages or closes.
+FOLLOWUP_ACTIVE_STATUSES = {Lead.Status.SENT, Lead.Status.FAILED}
 EXPORT_FIELDS = [
     "id", "business_name", "country", "city", "niche", "website",
     "phone_whatsapp", "email", "rating", "reviews", "problem",
     "service_angle", "first_message", "priority", "source_url", "status",
-    "notes", "campaign", "sent_at", "last_error", "created_at", "updated_at",
+    "notes", "campaign", "service_needed", "service_tags", "pay_potential",
+    "pay_potential_reason", "language", "preferred_channel",
+    "followup_day2_message", "followup_day5_message", "followup_day10_message",
+    "followup_step", "sent_at", "last_error", "created_at", "updated_at",
 ]
 # Header aliases accepted on import (normalized: lower, spaces/dashes -> _).
 HEADER_ALIASES = {
@@ -55,6 +80,16 @@ HEADER_ALIASES = {
     "source_url": "source_url", "source": "source_url",
     "status": "status", "notes": "notes", "note": "notes",
     "campaign": "campaign", "batch": "campaign",
+    "service_needed": "service_needed", "service": "service_needed",
+    "service_category": "service_needed", "category_needed": "service_needed",
+    "service_tags": "service_tags", "tags": "service_tags",
+    "pay_potential": "pay_potential", "paying_potential": "pay_potential",
+    "pay_potential_reason": "pay_potential_reason",
+    "language": "language", "preferred_channel": "preferred_channel",
+    "channel": "preferred_channel",
+    "followup_day2_message": "followup_day2_message", "followup_1": "followup_day2_message",
+    "followup_day5_message": "followup_day5_message", "followup_2": "followup_day5_message",
+    "followup_day10_message": "followup_day10_message", "followup_3": "followup_day10_message",
 }
 SENDABLE_STATUSES = {Lead.Status.NEW, Lead.Status.QUEUED, Lead.Status.FAILED}
 
@@ -79,6 +114,17 @@ def serialize_lead(lead: Lead) -> dict:
         "status": lead.status,
         "notes": lead.notes,
         "campaign": lead.campaign,
+        "service_needed": lead.service_needed,
+        "service_tags": lead.service_tags or [],
+        "pay_potential": lead.pay_potential,
+        "pay_potential_reason": lead.pay_potential_reason,
+        "language": lead.language,
+        "preferred_channel": lead.preferred_channel,
+        "followup_day2_message": lead.followup_day2_message,
+        "followup_day5_message": lead.followup_day5_message,
+        "followup_day10_message": lead.followup_day10_message,
+        "followup_step": lead.followup_step,
+        **_followup_state(lead),
         "sent_at": lead.sent_at.isoformat() if lead.sent_at else None,
         "last_error": lead.last_error,
         "created_at": lead.created_at.isoformat() if lead.created_at else None,
@@ -99,6 +145,98 @@ def _clean_status(value, default=Lead.Status.NEW) -> str:
     value = str(value or "").strip().lower().replace(" ", "_").replace("-", "_")
     valid = {choice.value for choice in Lead.Status}
     return value if value in valid else default
+
+
+SERVICE_ALIASES = {
+    "whatsapp": "whatsapp_automation", "whatsapp_automation": "whatsapp_automation",
+    "website": "website", "web": "website", "site": "website",
+    "online_store": "online_store", "store": "online_store", "ecommerce": "online_store",
+    "e_commerce": "online_store", "shopify": "online_store",
+    "booking": "booking", "appointments": "booking", "reservation": "booking",
+    "social_media": "social_media", "social": "social_media", "instagram": "social_media",
+    "crm": "crm_follow_up", "crm_follow_up": "crm_follow_up", "follow_up": "crm_follow_up",
+    "custom_software": "custom_software", "software": "custom_software", "app": "custom_software",
+    "tax": "tax_accountancy", "accountancy": "tax_accountancy",
+    "tax_accountancy": "tax_accountancy", "accounting": "tax_accountancy",
+    "other": "other",
+}
+
+
+def _clean_service(value, default="whatsapp_automation") -> str:
+    key = str(value or "").strip().lower().replace(" ", "_").replace("-", "_").replace("/", "_")
+    key = key.replace("__", "_").strip("_")
+    if key in SERVICE_ALIASES:
+        return SERVICE_ALIASES[key]
+    if not key:
+        return default
+    # Human labels like "tax/accountancy team" or "WhatsApp automation".
+    for needle, service in [
+        ("tax", "tax_accountancy"), ("accountan", "tax_accountancy"),
+        ("whatsapp", "whatsapp_automation"), ("booking", "booking"),
+        ("store", "online_store"), ("shop", "online_store"),
+        ("social", "social_media"), ("crm", "crm_follow_up"),
+        ("website", "website"), ("web", "website"),
+        ("software", "custom_software"),
+    ]:
+        if needle in key:
+            return service
+    return "other"
+
+
+def _clean_pay_potential(value, default="unknown") -> str:
+    key = str(value or "").strip().lower()
+    if key in {"high", "a", "1"}:
+        return "high"
+    if key in {"medium", "med", "b", "2"}:
+        return "medium"
+    if key in {"low", "c", "3"}:
+        return "low"
+    return default
+
+
+def _clean_channel(value, default="whatsapp") -> str:
+    key = str(value or "").strip().lower()
+    return key if key in {"whatsapp", "email", "both"} else default
+
+
+def _clean_tags(value) -> list:
+    if isinstance(value, list):
+        raw = value
+    elif isinstance(value, str):
+        raw = value.replace(";", ",").split(",")
+    else:
+        raw = []
+    tags = []
+    for item in raw:
+        tag = _clean_service(item, default="")
+        label = str(item or "").strip()
+        value_out = tag if tag else label
+        if value_out and value_out not in tags:
+            tags.append(value_out)
+    return tags[:10]
+
+
+def _followup_state(lead: Lead) -> dict:
+    """Next follow-up due date computed from sent_at (day 2/5/10)."""
+    state = {
+        "followup_due_at": None,
+        "followup_due": False,
+        "next_followup_message": "",
+        "next_followup_day": None,
+    }
+    if (
+        not lead.sent_at
+        or lead.status not in FOLLOWUP_ACTIVE_STATUSES
+        or lead.followup_step >= len(FOLLOWUP_OFFSETS_DAYS)
+    ):
+        return state
+    offset = FOLLOWUP_OFFSETS_DAYS[lead.followup_step]
+    due_at = lead.sent_at + timedelta(days=offset)
+    state["followup_due_at"] = due_at.isoformat()
+    state["followup_due"] = timezone.now() >= due_at
+    state["next_followup_day"] = offset
+    state["next_followup_message"] = getattr(lead, FOLLOWUP_FIELDS[lead.followup_step])
+    return state
 
 
 def _parse_rating(value):
@@ -127,6 +265,19 @@ def _apply_lead_fields(lead: Lead, data) -> None:
             lead.status = _clean_status(value, default=lead.status)
         else:
             setattr(lead, key, str(value or "").strip())
+    if "service_needed" in data:
+        lead.service_needed = _clean_service(data.get("service_needed"), default=lead.service_needed)
+    if "service_tags" in data:
+        lead.service_tags = _clean_tags(data.get("service_tags"))
+    if "pay_potential" in data:
+        lead.pay_potential = _clean_pay_potential(data.get("pay_potential"), default=lead.pay_potential)
+    if "preferred_channel" in data:
+        lead.preferred_channel = _clean_channel(data.get("preferred_channel"), default=lead.preferred_channel)
+    if "followup_step" in data:
+        try:
+            lead.followup_step = max(0, min(3, int(data.get("followup_step"))))
+        except (TypeError, ValueError):
+            pass
     if "rating" in data:
         lead.rating = _parse_rating(data.get("rating"))
     if "reviews" in data:
@@ -160,10 +311,22 @@ def _filtered_leads(params):
     for param, field in [
         ("status", "status"), ("country", "country"),
         ("niche", "niche"), ("campaign", "campaign"), ("priority", "priority"),
+        ("service_needed", "service_needed"), ("pay_potential", "pay_potential"),
+        ("language", "language"), ("preferred_channel", "preferred_channel"),
     ]:
         value = (params.get(param) or "").strip()
         if value:
             qs = qs.filter(**{f"{field}__iexact": value})
+    if str(params.get("followup_due") or "").lower() in {"1", "true", "yes"}:
+        now = timezone.now()
+        due_ids = [
+            lead.id
+            for lead in qs.filter(
+                status__in=FOLLOWUP_ACTIVE_STATUSES, sent_at__isnull=False, followup_step__lt=3
+            )
+            if lead.sent_at + timedelta(days=FOLLOWUP_OFFSETS_DAYS[lead.followup_step]) <= now
+        ]
+        qs = qs.filter(pk__in=due_ids)
     return qs
 
 
@@ -178,12 +341,75 @@ def _lead_stats() -> dict:
         created_at__gte=today_start,
     ).count()
     settings_obj = LeadSettings.load()
+    def breakdown(field, choices=None):
+        counts = {
+            (row[field] or ""): row["count"]
+            for row in Lead.objects.values(field).annotate(count=Count("id"))
+        }
+        if choices:
+            return {choice.value: counts.get(choice.value, 0) for choice in choices}
+        return dict(sorted(counts.items(), key=lambda item: -item[1])[:15])
+
     return {
         "total": Lead.objects.count(),
         "by_status": {choice.value: by_status.get(choice.value, 0) for choice in Lead.Status},
+        "by_service": breakdown("service_needed", Lead.ServiceNeeded),
+        "by_country": breakdown("country"),
+        "by_pay_potential": breakdown("pay_potential", Lead.PayPotential),
         "sent_today": sent_today,
         "daily_limit": settings_obj.daily_limit,
         "remaining_today": max(0, settings_obj.daily_limit - sent_today),
+    }
+
+
+def _lead_alerts() -> dict:
+    """In-admin alerts: follow-ups due, failed sends, replies, pending drafts."""
+    now = timezone.now()
+    followups_due = []
+    for lead in Lead.objects.filter(
+        status__in=FOLLOWUP_ACTIVE_STATUSES, sent_at__isnull=False, followup_step__lt=3
+    ).order_by("sent_at")[:200]:
+        state = _followup_state(lead)
+        if state["followup_due"]:
+            followups_due.append(
+                {
+                    "lead_id": lead.id,
+                    "business_name": lead.business_name,
+                    "phone_whatsapp": lead.phone_whatsapp,
+                    "followup_day": state["next_followup_day"],
+                    "due_at": state["followup_due_at"],
+                }
+            )
+    failed = [
+        {
+            "lead_id": lead.id,
+            "business_name": lead.business_name,
+            "last_error": lead.last_error[:200],
+            "updated_at": lead.updated_at.isoformat(),
+        }
+        for lead in Lead.objects.filter(status=Lead.Status.FAILED).order_by("-updated_at")[:20]
+    ]
+    replies = [
+        {
+            "lead_id": lead.id,
+            "business_name": lead.business_name,
+            "status": lead.status,
+            "updated_at": lead.updated_at.isoformat(),
+        }
+        for lead in Lead.objects.filter(
+            status__in=[Lead.Status.REPLIED, Lead.Status.INTERESTED]
+        ).order_by("-updated_at")[:20]
+    ]
+    pending_drafts = LeadReplyDraft.objects.filter(
+        status=LeadReplyDraft.DraftStatus.PENDING
+    ).count()
+    return {
+        "followups_due": followups_due[:50],
+        "followups_due_count": len(followups_due),
+        "failed_sends": failed,
+        "recent_replies": replies,
+        "pending_drafts": pending_drafts,
+        "generated_at": now.isoformat(),
     }
 
 
@@ -200,6 +426,7 @@ def _facets() -> dict:
         "countries": values("country"),
         "niches": values("niche"),
         "campaigns": values("campaign"),
+        "languages": values("language"),
     }
 
 
@@ -222,6 +449,7 @@ def admin_leads_list_view(request):
             )
         lead = Lead(business_name=business_name)
         _apply_lead_fields(lead, request.data)
+        fill_default_followups(lead)
         try:
             lead.save()
         except IntegrityError:
@@ -254,6 +482,7 @@ def admin_leads_list_view(request):
             "page_size": page_size,
             "stats": _lead_stats(),
             "facets": _facets(),
+            "alerts": _lead_alerts(),
         }
     )
 
@@ -279,6 +508,9 @@ def admin_lead_detail_view(request, pk):
                 "created_at": log.created_at.isoformat(),
             }
             for log in lead.send_logs.select_related("user")[:50]
+        ]
+        data["reply_drafts"] = [
+            serialize_draft(draft) for draft in lead.reply_drafts.all()[:30]
         ]
         return Response(data)
 
@@ -415,6 +647,7 @@ def admin_leads_import_view(request):
         # file explicitly carries a non-send status like opted_out/replied.
         if lead.status in {Lead.Status.QUEUED, Lead.Status.SENT, Lead.Status.FAILED}:
             lead.status = Lead.Status.NEW
+        fill_default_followups(lead)
         if preview:
             created += 1
             if len(preview_rows) < 10:
@@ -458,7 +691,9 @@ def admin_leads_export_view(request):
     rows = []
     for lead in leads:
         data = serialize_lead(lead)
-        rows.append({field: data.get(field) or "" for field in EXPORT_FIELDS})
+        row = {field: data.get(field) or "" for field in EXPORT_FIELDS}
+        row["service_tags"] = ", ".join(data.get("service_tags") or [])
+        rows.append(row)
     stamp = timezone.now().strftime("%Y%m%d-%H%M")
     if fmt == "xlsx":
         from openpyxl import Workbook
@@ -827,3 +1062,285 @@ def admin_lead_bulk_job_view(request, job_id):
         )
     job.refresh_from_db()
     return Response({"job": serialize_job(job)})
+
+
+def serialize_draft(draft: LeadReplyDraft) -> dict:
+    return {
+        "id": draft.id,
+        "lead_id": draft.lead_id,
+        "kind": draft.kind,
+        "incoming_message": draft.incoming_message,
+        "draft_text": draft.draft_text,
+        "language": draft.language,
+        "tone": draft.tone,
+        "suggested_status": draft.suggested_status,
+        "status": draft.status,
+        "created_by": draft.created_by.email if draft.created_by else None,
+        "reviewed_by": draft.reviewed_by.email if draft.reviewed_by else None,
+        "reviewed_at": draft.reviewed_at.isoformat() if draft.reviewed_at else None,
+        "sent_at": draft.sent_at.isoformat() if draft.sent_at else None,
+        "created_at": draft.created_at.isoformat(),
+    }
+
+
+@api_view(["GET"])
+@permission_classes([IsSuperUser])
+def admin_lead_alerts_view(request):
+    return Response(_lead_alerts())
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_generate_sequence_view(request, pk):
+    try:
+        lead = Lead.objects.get(pk=pk)
+    except Lead.DoesNotExist:
+        return Response({"detail": "Lead not found."}, status=status.HTTP_404_NOT_FOUND)
+    # Preview only: the admin reviews/edits, then saves. Nothing is stored
+    # or sent by this endpoint.
+    _apply_lead_fields(lead, request.data)
+    return Response(default_followup_sequence(lead))
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_followup_view(request, pk):
+    """Send (via WAHA) or manually mark the next due follow-up. Stops
+    permanently on opted_out / replied / won / lost."""
+    try:
+        lead = Lead.objects.get(pk=pk)
+    except Lead.DoesNotExist:
+        return Response({"detail": "Lead not found."}, status=status.HTTP_404_NOT_FOUND)
+    if lead.status == Lead.Status.OPTED_OUT:
+        return Response(
+            {"detail": "This lead opted out. Follow-ups are stopped."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if lead.status not in FOLLOWUP_ACTIVE_STATUSES:
+        return Response(
+            {"detail": f"No follow-up is active while status is {lead.status}."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if lead.followup_step >= len(FOLLOWUP_OFFSETS_DAYS):
+        return Response(
+            {"detail": "All follow-ups (day 2, 5 and 10) are already done."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    action = str(request.data.get("action") or "send").strip().lower()
+    message = getattr(lead, FOLLOWUP_FIELDS[lead.followup_step]).strip()
+    if not message:
+        return Response(
+            {"detail": "Write the follow-up message before sending."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    day = FOLLOWUP_OFFSETS_DAYS[lead.followup_step]
+    if action == "mark_sent":
+        lead.followup_step += 1
+        lead.save(update_fields=["followup_step", "updated_at"])
+        LeadSendLog.objects.create(
+            lead=lead, user=request.user, channel="manual",
+            result=LeadSendLog.Result.MANUAL_SENT,
+            detail=f"Day {day} follow-up marked sent manually.",
+            message_preview=message[:500],
+        )
+        lead.refresh_from_db()
+        return Response({"ok": True, "detail": f"Day {day} follow-up marked sent.", "lead": serialize_lead(lead)})
+    if not waha_configured():
+        return Response(
+            {"detail": "WAHA is not configured on the backend yet (WAHA_BASE_URL, WAHA_API_KEY, WAHA_SESSION)."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    try:
+        waha_send_text(lead.phone_whatsapp, message)
+    except WahaError as exc:
+        lead.last_error = str(exc)
+        lead.save(update_fields=["last_error", "updated_at"])
+        LeadSendLog.objects.create(
+            lead=lead, user=request.user, channel="waha",
+            result=LeadSendLog.Result.FAILED,
+            detail=f"Day {day} follow-up failed: {exc}",
+            message_preview=message[:500],
+        )
+        return Response({"ok": False, "detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+    lead.followup_step += 1
+    lead.last_error = ""
+    lead.save(update_fields=["followup_step", "last_error", "updated_at"])
+    LeadSendLog.objects.create(
+        lead=lead, user=request.user, channel="waha",
+        result=LeadSendLog.Result.SENT,
+        detail=f"Day {day} follow-up sent via WAHA.",
+        message_preview=message[:500],
+    )
+    lead.refresh_from_db()
+    return Response({"ok": True, "detail": f"Day {day} follow-up sent.", "lead": serialize_lead(lead)})
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_log_reply_view(request, pk):
+    """Manually log a reply the admin received (e.g. on their own WhatsApp).
+    Updates status suggestion, stops follow-ups, and creates a pending
+    reply draft for human approval. Never auto-sends."""
+    try:
+        lead = Lead.objects.get(pk=pk)
+    except Lead.DoesNotExist:
+        return Response({"detail": "Lead not found."}, status=status.HTTP_404_NOT_FOUND)
+    incoming = str(request.data.get("incoming_message") or "").strip()
+    if not incoming:
+        return Response(
+            {"detail": "Paste the reply you received."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    suggested = suggest_status(incoming)
+    apply_status = str(request.data.get("apply_status") or "").lower() in {"1", "true", "yes"}
+    if apply_status:
+        lead.status = suggested
+        lead.save(update_fields=["status", "updated_at"])
+    kind = detect_objection(incoming)
+    generated = generate_reply_draft(lead, incoming, kind)
+    draft = LeadReplyDraft.objects.create(
+        lead=lead, kind=kind, incoming_message=incoming,
+        draft_text=generated["draft_text"],
+        language=lead.language or ("Roman Urdu" if (lead.country or "").lower() == "pakistan" else "English"),
+        suggested_status=suggested, created_by=request.user,
+    )
+    LeadSendLog.objects.create(
+        lead=lead, user=request.user, channel="manual",
+        result=LeadSendLog.Result.SKIPPED,
+        detail=f"Reply logged manually. Suggested status: {suggested}. Draft #{draft.id} pending approval.",
+        message_preview=incoming[:500],
+    )
+    lead.refresh_from_db()
+    return Response(
+        {
+            "lead": serialize_lead(lead),
+            "draft": serialize_draft(draft),
+            "suggested_status": suggested,
+            "status_applied": apply_status,
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_reply_draft_view(request, pk):
+    """Create a reply/objection/qualify draft for approval. Never sends."""
+    try:
+        lead = Lead.objects.get(pk=pk)
+    except Lead.DoesNotExist:
+        return Response({"detail": "Lead not found."}, status=status.HTTP_404_NOT_FOUND)
+    incoming = str(request.data.get("incoming_message") or "").strip()
+    kind = str(request.data.get("kind") or "").strip().lower() or detect_objection(incoming)
+    valid_kinds = {choice.value for choice in LeadReplyDraft.Kind}
+    if kind not in valid_kinds:
+        kind = "reply"
+    generated = generate_reply_draft(lead, incoming, kind)
+    draft_text = str(request.data.get("draft_text") or "").strip() or generated["draft_text"]
+    draft = LeadReplyDraft.objects.create(
+        lead=lead, kind=kind, incoming_message=incoming, draft_text=draft_text,
+        language=lead.language or ("Roman Urdu" if (lead.country or "").lower() == "pakistan" else "English"),
+        tone=str(request.data.get("tone") or "friendly").strip() or "friendly",
+        suggested_status=generated["suggested_status"], created_by=request.user,
+    )
+    return Response({"draft": serialize_draft(draft)}, status=status.HTTP_201_CREATED)
+
+
+@api_view(["GET", "PATCH", "POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_draft_detail_view(request, draft_id):
+    try:
+        draft = LeadReplyDraft.objects.select_related("lead").get(pk=draft_id)
+    except LeadReplyDraft.DoesNotExist:
+        return Response({"detail": "Draft not found."}, status=status.HTTP_404_NOT_FOUND)
+    if request.method == "GET":
+        return Response({"draft": serialize_draft(draft)})
+    if request.method == "PATCH":
+        if draft.status == LeadReplyDraft.DraftStatus.SENT:
+            return Response(
+                {"detail": "A sent draft cannot be edited."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if "draft_text" in request.data:
+            draft.draft_text = str(request.data.get("draft_text") or "").strip()
+        draft.save(update_fields=["draft_text", "updated_at"])
+        return Response({"draft": serialize_draft(draft)})
+
+    action = str(request.data.get("action") or "").strip().lower()
+    if action == "approve":
+        if draft.status not in {
+            LeadReplyDraft.DraftStatus.PENDING, LeadReplyDraft.DraftStatus.REJECTED
+        }:
+            return Response(
+                {"detail": f"Cannot approve a draft that is {draft.status}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        draft.status = LeadReplyDraft.DraftStatus.APPROVED
+        draft.reviewed_by = request.user
+        draft.reviewed_at = timezone.now()
+        draft.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
+        # Approving can also apply the suggested lead status, only if asked.
+        if str(request.data.get("apply_suggested_status") or "").lower() in {"1", "true", "yes"}:
+            if draft.suggested_status:
+                draft.lead.status = draft.suggested_status
+                draft.lead.save(update_fields=["status", "updated_at"])
+        return Response({"draft": serialize_draft(draft)})
+    if action == "reject":
+        if draft.status == LeadReplyDraft.DraftStatus.SENT:
+            return Response(
+                {"detail": "A sent draft cannot be rejected."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        draft.status = LeadReplyDraft.DraftStatus.REJECTED
+        draft.reviewed_by = request.user
+        draft.reviewed_at = timezone.now()
+        draft.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
+        return Response({"draft": serialize_draft(draft)})
+    if action == "send":
+        # Human approval gate: only an approved draft can be sent, and only
+        # by this explicit action. Replies are never auto-sent.
+        if draft.status != LeadReplyDraft.DraftStatus.APPROVED:
+            return Response(
+                {"detail": "Approve the draft first. Replies are never auto-sent."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        lead = draft.lead
+        if lead.status == Lead.Status.OPTED_OUT and draft.suggested_status != Lead.Status.OPTED_OUT:
+            return Response(
+                {"detail": "This lead opted out and will not be messaged."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not waha_configured():
+            return Response(
+                {"detail": "WAHA is not configured on the backend yet (WAHA_BASE_URL, WAHA_API_KEY, WAHA_SESSION)."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        try:
+            waha_send_text(lead.phone_whatsapp, draft.draft_text)
+        except WahaError as exc:
+            LeadSendLog.objects.create(
+                lead=lead, user=request.user, channel="waha",
+                result=LeadSendLog.Result.FAILED,
+                detail=f"Reply draft #{draft.id} send failed: {exc}",
+                message_preview=draft.draft_text[:500],
+            )
+            return Response({"ok": False, "detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+        draft.status = LeadReplyDraft.DraftStatus.SENT
+        draft.sent_at = timezone.now()
+        draft.save(update_fields=["status", "sent_at", "updated_at"])
+        LeadSendLog.objects.create(
+            lead=lead, user=request.user, channel="waha",
+            result=LeadSendLog.Result.SENT,
+            detail=f"Approved reply draft #{draft.id} sent via WAHA.",
+            message_preview=draft.draft_text[:500],
+        )
+        return Response({"ok": True, "draft": serialize_draft(draft)})
+    return Response(
+        {"detail": "Action must be approve, reject or send."},
+        status=status.HTTP_400_BAD_REQUEST,
+    )
