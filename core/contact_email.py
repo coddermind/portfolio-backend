@@ -139,3 +139,34 @@ def send_contact_emails(contact_message):
         html_body=confirm_html,
         reply_to="contact@muhammadabrar.com",
     )
+
+
+def send_lead_reply_notification(lead, incoming_message):
+    """Best-effort owner email when a WhatsApp lead replies. Never raises."""
+    try:
+        text = (
+            "A WhatsApp lead has replied.\n\n"
+            f"Business: {lead.business_name}\n"
+            f"Phone: {lead.phone_whatsapp}\n"
+            f"Status: {lead.status}\n\n"
+            f"Message:\n{incoming_message}\n\n"
+            "Open WhatsApp Leads in the admin to review the reply draft. "
+            "Nothing has been sent back automatically."
+        )
+        body = (
+            f"<p><strong>Business:</strong> {html.escape(lead.business_name)}<br>"
+            f"<strong>Phone:</strong> {html.escape(lead.phone_whatsapp)}<br>"
+            f"<strong>Status:</strong> {html.escape(lead.status)}</p>"
+            f"<p>{html.escape(incoming_message).replace(chr(10), '<br>')}</p>"
+            "<p>Open WhatsApp Leads in the admin to review the reply draft. "
+            "Nothing has been sent back automatically.</p>"
+        )
+        return _send_email(
+            to=settings.CONTACT_NOTIFY_EMAIL,
+            subject=f"WhatsApp lead replied: {lead.business_name}",
+            text=text,
+            html_body=_wrap_html("WhatsApp lead replied", body),
+        )
+    except Exception:
+        logger.exception("Failed to send lead reply notification")
+        return False

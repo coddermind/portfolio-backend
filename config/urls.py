@@ -8,6 +8,9 @@ from core.education_views import (
     admin_education_list_view,
 )
 from core.lead_views import (
+    admin_lead_ai_message_view,
+    admin_lead_ai_queue_view,
+    admin_lead_ai_send_approved_view,
     admin_lead_alerts_view,
     admin_lead_bulk_job_view,
     admin_lead_draft_detail_view,
@@ -25,6 +28,8 @@ from core.lead_views import (
     admin_waha_session_view,
     admin_waha_status_view,
     admin_waha_test_view,
+    admin_waha_webhook_view,
+    waha_webhook_view,
 )
 from core.media_views import serve_local_media
 from core.project_views import (
@@ -63,6 +68,7 @@ urlpatterns = [
     path("api/blog/", public_blog_list, name="public_blog_list"),
     path("api/blog/<slug:slug>/", public_blog_detail, name="public_blog_detail"),
     path("api/contact/", contact_submit, name="contact_submit"),
+    path("api/webhooks/waha/", waha_webhook_view, name="waha_webhook"),
     # Auth
     path("api/auth/csrf/", csrf_view, name="api_csrf"),
     path("api/auth/login/", login_view, name="api_login"),
@@ -82,6 +88,10 @@ urlpatterns = [
     path("api/admin/leads/waha/status/", admin_waha_status_view, name="admin_waha_status"),
     path("api/admin/leads/waha/test/", admin_waha_test_view, name="admin_waha_test"),
     path("api/admin/leads/waha/session/", admin_waha_session_view, name="admin_waha_session"),
+    path("api/admin/leads/waha/webhook/", admin_waha_webhook_view, name="admin_waha_webhook"),
+    path("api/admin/leads/ai/queue/", admin_lead_ai_queue_view, name="admin_lead_ai_queue"),
+    path("api/admin/leads/ai/send-approved/", admin_lead_ai_send_approved_view, name="admin_lead_ai_send_approved"),
+    path("api/admin/leads/ai/<int:message_id>/", admin_lead_ai_message_view, name="admin_lead_ai_message"),
     path("api/admin/leads/bulk-send/", admin_leads_bulk_send_view, name="admin_leads_bulk_send"),
     path("api/admin/leads/bulk-send/<int:job_id>/", admin_lead_bulk_job_view, name="admin_lead_bulk_job"),
     path("api/admin/leads/<int:pk>/", admin_lead_detail_view, name="admin_lead_detail"),

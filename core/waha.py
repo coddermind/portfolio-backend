@@ -154,3 +154,103 @@ def waha_session_action(action: str) -> dict:
     if action == "stop":
         return _request_json("POST", f"/api/sessions/{session}/stop", {})
     raise WahaError("Unknown session action.")
+
+
+WEBHOOK_EVENTS = ["message", "message.ack", "session.status"]
+WEBHOOK_PATH = "/api/webhooks/waha/"
+
+
+def webhook_public_url() -> str:
+    explicit = os.getenv("WAHA_WEBHOOK_PUBLIC_URL", "").strip()
+    if explicit:
+        return explicit
+    public_api = os.getenv("PUBLIC_API_URL", "").strip().rstrip("/")
+    if public_api:
+        return public_api + WEBHOOK_PATH
+    return "https://api.muhammadabrar.com" + WEBHOOK_PATH
+
+
+def webhook_summary() -> dict:
+    """Dashboard-safe webhook state. The HMAC secret is never returned."""
+    try:
+        saved = LeadSettings.load()
+    except Exception:
+        return {
+            "configured": False, "secret_set": False, "url": webhook_public_url(),
+            "events": WEBHOOK_EVENTS, "configured_at": None,
+            "last_event_at": None, "last_event_type": "", "last_error": "",
+        }
+    return {
+        "configured": bool(saved.webhook_configured_at and saved.webhook_secret_encrypted),
+        "secret_set": bool(saved.webhook_secret_encrypted),
+        "url": webhook_public_url(),
+        "events": WEBHOOK_EVENTS,
+        "configured_at": saved.webhook_configured_at.isoformat() if saved.webhook_configured_at else None,
+        "last_event_at": saved.webhook_last_event_at.isoformat() if saved.webhook_last_event_at else None,
+        "last_event_type": saved.webhook_last_event_type,
+        "last_error": saved.webhook_last_error,
+    }
+
+
+def _desired_webhook(secret: str) -> dict:
+    return {
+        "url": webhook_public_url(),
+        "events": WEBHOOK_EVENTS,
+        "hmac": {"key": secret},
+        "retries": {"policy": "exponential", "delaySeconds": 2, "attempts": 15},
+    }
+
+
+def configure_waha_webhook() -> dict:
+    """One-click repair: generate HMAC secret and put it on the WAHA session.
+
+    Existing session config and unrelated webhooks are preserved. Updating
+    a running WAHA session restarts it briefly; auth data is kept by WAHA.
+    """
+    from django.utils import timezone
+
+    cfg = waha_config()
+    if not cfg["base_url"]:
+        raise WahaError("WAHA is not configured. Save the WAHA URL and API key first.")
+    settings_obj = LeadSettings.load()
+    secret = settings_obj.ensure_webhook_secret()
+    desired = _desired_webhook(secret)
+    session_name = cfg["session"]
+    try:
+        session = _request_json("GET", f"/api/sessions/{session_name}")
+    except WahaError as exc:
+        if "HTTP 404" not in str(exc):
+            settings_obj.webhook_last_error = str(exc)[:1000]
+            settings_obj.save(update_fields=["webhook_last_error", "updated_at"])
+            raise
+        session = None
+    try:
+        if not isinstance(session, dict) or not session.get("name"):
+            result = _request_json(
+                "POST", "/api/sessions",
+                {"name": session_name, "config": {"webhooks": [desired]}},
+            )
+        else:
+            config = dict(session.get("config") or {})
+            existing = [
+                hook for hook in (config.get("webhooks") or [])
+                if isinstance(hook, dict) and hook.get("url") != desired["url"]
+            ]
+            config["webhooks"] = existing + [desired]
+            result = _request_json(
+                "PUT", f"/api/sessions/{session_name}",
+                {"name": session_name, "config": config},
+            )
+    except WahaError as exc:
+        settings_obj.webhook_last_error = str(exc)[:1000]
+        settings_obj.save(update_fields=["webhook_last_error", "updated_at"])
+        raise
+    settings_obj.webhook_configured_at = timezone.now()
+    settings_obj.webhook_last_error = ""
+    settings_obj.save(update_fields=["webhook_configured_at", "webhook_last_error", "updated_at"])
+    return {
+        "ok": True,
+        "detail": "Webhook and HMAC are configured on the WAHA session.",
+        "session_status": str(result.get("status") or "") if isinstance(result, dict) else "",
+        "webhook": webhook_summary(),
+    }

@@ -348,6 +348,7 @@ class LeadCategorizationFollowupDraftTests(TestCase):
         lead = self.make_lead(
             status=Lead.Status.SENT,
             sent_at=timezone.now() - timedelta(days=3),
+            system_sent_at=timezone.now() - timedelta(days=3),
             followup_day2_message="Day 2 hello",
             followup_day5_message="Day 5 hello",
             followup_day10_message="Day 10 hello",
@@ -432,3 +433,178 @@ class LeadCategorizationFollowupDraftTests(TestCase):
             self.assertTrue(response.data["draft"]["draft_text"], kind)
         alerts = self.client.get("/api/admin/leads/alerts/")
         self.assertEqual(alerts.data["pending_drafts"], 4)
+
+
+class WahaWebhookTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = User.objects.create_superuser(email="webhook@example.com", password="test-pass-123")
+        self.client.force_authenticate(user=self.admin)
+        self.lead = Lead.objects.create(
+            business_name="Webhook Salon", country="Pakistan", phone_whatsapp="+92 300 1234567",
+            first_message="Hello", status=Lead.Status.SENT,
+        )
+        self.settings_obj = LeadSettings.load()
+        self.secret = self.settings_obj.ensure_webhook_secret()
+
+    def signed_post(self, data, secret=None):
+        import hashlib, hmac, json
+        raw = json.dumps(data, separators=(",", ":")).encode()
+        signature = hmac.new((secret or self.secret).encode(), raw, hashlib.sha512).hexdigest()
+        return APIClient().post(
+            "/api/webhooks/waha/", data=raw, content_type="application/json",
+            HTTP_X_WEBHOOK_HMAC=signature, HTTP_X_WEBHOOK_HMAC_ALGORITHM="sha512",
+        )
+
+    def test_secret_encrypted_and_bad_signature_rejected(self):
+        self.assertNotIn(self.secret, self.settings_obj.webhook_secret_encrypted)
+        response = self.signed_post(
+            {"id": "evt_bad", "event": "message", "session": "default", "payload": {"from": "923001234567@c.us", "body": "Hi"}},
+            secret="wrong",
+        )
+        self.assertEqual(response.status_code, 401)
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.status, Lead.Status.SENT)
+
+    def test_incoming_reply_matches_lead_stops_followup_and_drafts(self):
+        with patch("core.waha_webhook.threading.Thread") as thread:
+            response = self.signed_post({
+                "id": "evt_reply_1", "event": "message", "session": "default",
+                "payload": {"id": "msg1", "from": "923001234567@c.us", "body": "Price kitna hai? Details bhej dein", "fromMe": False},
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["lead_id"], self.lead.id)
+        thread.assert_called_once()
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.status, Lead.Status.INTERESTED)
+        self.assertEqual(self.lead.last_reply_message, "Price kitna hai? Details bhej dein")
+        self.assertIsNotNone(self.lead.last_reply_at)
+        self.assertEqual(self.lead.reply_drafts.filter(status="pending").count(), 1)
+        self.assertEqual(self.lead.webhook_events.count(), 1)
+        alerts = self.client.get("/api/admin/leads/alerts/")
+        self.assertEqual(alerts.data["recent_replies"][0]["lead_id"], self.lead.id)
+        self.assertEqual(alerts.data["webhook"]["last_event_type"], "message")
+        # Duplicate delivery is idempotent.
+        duplicate = self.signed_post({
+            "id": "evt_reply_1", "event": "message", "session": "default",
+            "payload": {"id": "msg1", "from": "923001234567@c.us", "body": "Price kitna hai? Details bhej dein"},
+        })
+        self.assertTrue(duplicate.json()["duplicate"])
+        self.assertEqual(self.lead.reply_drafts.count(), 1)
+
+    def test_ack_and_session_status_stored(self):
+        ack = self.signed_post({"id": "evt_ack", "event": "message.ack", "session": "default", "payload": {"id": "m1", "from": "923001234567@c.us", "ackName": "READ"}})
+        self.assertEqual(ack.status_code, 200)
+        status_event = self.signed_post({"id": "evt_status", "event": "session.status", "session": "default", "payload": {"name": "default", "status": "WORKING"}})
+        self.assertEqual(status_event.status_code, 200)
+        self.assertEqual(self.lead.webhook_events.filter(event_type="message.ack", ack="READ").count(), 1)
+
+    def test_dashboard_configure_preserves_config_and_masks_secret(self):
+        self.settings_obj.waha_base_url = "https://waha.example.com"
+        self.settings_obj.waha_session = "default"
+        self.settings_obj.set_waha_api_key("api-key")
+        self.settings_obj.save()
+        calls = []
+        def fake_request(method, path, payload=None, timeout=15):
+            calls.append((method, path, payload))
+            if method == "GET":
+                return {"name": "default", "status": "WORKING", "config": {"noweb": {"enabled": {"store": True}}, "webhooks": [{"url": "https://other.example/hook", "events": ["message"]}]}}
+            return {"name": "default", "status": "STARTING", "config": payload["config"]}
+        with patch("core.waha._request_json", side_effect=fake_request):
+            response = self.client.post("/api/admin/leads/waha/webhook/", {"action": "repair"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["webhook"]["configured"])
+        self.assertNotIn(self.secret, str(response.data))
+        put_payload = [call[2] for call in calls if call[0] == "PUT"][-1]
+        self.assertEqual(put_payload["config"]["noweb"]["enabled"]["store"], True)
+        hooks = put_payload["config"]["webhooks"]
+        self.assertEqual(len(hooks), 2)
+        ours = [hook for hook in hooks if hook["url"].endswith("/api/webhooks/waha/")][0]
+        self.assertEqual(ours["events"], ["message", "message.ack", "session.status"])
+        self.assertEqual(ours["hmac"]["key"], self.secret)
+
+    def test_dashboard_signed_test(self):
+        response = self.client.post("/api/admin/leads/waha/webhook/", {"action": "test"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["ok"])
+        self.assertEqual(response.data["webhook"]["last_event_type"], "session.status")
+
+
+class LeadAIAgentTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = User.objects.create_superuser(email="ai@example.com", password="test-pass-123")
+        self.client.force_authenticate(user=self.admin)
+        self.lead = Lead.objects.create(
+            business_name="Dubai Dental Care", country="UAE", city="Dubai", niche="Clinic",
+            website="https://example.com", phone_whatsapp="+971 50 1234567",
+            problem="No online booking, patients wait for WhatsApp replies at night",
+            service_needed="booking", language="English", first_message="Stored template should not be copied",
+        )
+
+    def test_ai_settings_masked_and_fallback_queue_approval_send(self):
+        saved = self.client.patch("/api/admin/leads/settings/", {
+            "ai_provider": "openai", "ai_model": "test-model", "ai_api_key": "ai-secret-123",
+        }, format="json")
+        self.assertTrue(saved.data["ai"]["configured"])
+        self.assertNotIn("ai-secret-123", str(saved.data))
+        settings_obj = LeadSettings.load()
+        self.assertNotIn("ai-secret-123", settings_obj.ai_api_key_encrypted)
+        # Provider call mocked: message is AI-written from lead facts.
+        with patch("core.lead_ai._call_provider", return_value="Hello Dubai Dental Care, patients messaging at night should not wait until morning. We can add online booking with instant WhatsApp replies. Shall I make a free sample?\nmuhammadabrar.com\nReply STOP to opt out."):
+            generated = self.client.post("/api/admin/leads/ai/queue/", {"lead_ids": [self.lead.id], "kind": "first"}, format="json")
+        self.assertEqual(generated.status_code, 201)
+        message = generated.data["created"][0]
+        self.assertEqual(message["source"], "ai")
+        self.assertIn("No online booking", message["prompt"])
+        self.assertNotIn("Stored template", message["output"])
+        # Approval gate.
+        with patch("core.lead_views.waha_send_text") as send:
+            blocked = self.client.post(f"/api/admin/leads/ai/{message['id']}/", {"action": "send"}, format="json")
+        self.assertEqual(blocked.status_code, 400)
+        send.assert_not_called()
+        approved = self.client.post(f"/api/admin/leads/ai/{message['id']}/", {"action": "approve"}, format="json")
+        self.assertEqual(approved.data["message"]["status"], "approved")
+        with patch.dict(os.environ, {"WAHA_BASE_URL": "https://waha.example.com"}), patch(
+            "core.lead_views.waha_send_text", return_value={"id": "m1"}
+        ):
+            sent = self.client.post(f"/api/admin/leads/ai/{message['id']}/", {"action": "send"}, format="json")
+        self.assertEqual(sent.status_code, 200)
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.status, Lead.Status.SENT)
+        self.assertIsNotNone(self.lead.system_sent_at)
+        self.assertIn("Dubai Dental Care", self.lead.last_outbound_message)
+
+    def test_fallback_is_clearly_labelled(self):
+        LeadSettings.load().save()
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "", "AI_PROVIDER": "template"}):
+            generated = self.client.post("/api/admin/leads/ai/queue/", {"lead_ids": [self.lead.id]}, format="json")
+        self.assertEqual(generated.data["created"][0]["source"], "fallback")
+        self.assertIn("fallback", generated.data["created"][0]["error"].lower())
+        self.assertIn("Dubai Dental Care", generated.data["created"][0]["output"])
+
+    def test_followup_only_system_messaged_and_due(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        manual = Lead.objects.create(
+            business_name="Manual Salon", phone_whatsapp="+92 300 9999999",
+            status=Lead.Status.SENT, sent_at=timezone.now() - timedelta(days=3),
+        )
+        generated = self.client.post("/api/admin/leads/ai/queue/", {"lead_ids": [manual.id], "kind": "followup"}, format="json")
+        self.assertEqual(generated.status_code, 400)
+        self.assertIn("Not messaged through this system", generated.data["excluded"][0]["reason"])
+        self.lead.status = Lead.Status.SENT
+        self.lead.sent_at = timezone.now() - timedelta(days=3)
+        self.lead.system_sent_at = self.lead.sent_at
+        self.lead.last_outbound_message = "First system message"
+        self.lead.save()
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "", "AI_PROVIDER": "template"}):
+            due = self.client.post("/api/admin/leads/ai/queue/", {"lead_ids": [self.lead.id], "kind": "followup"}, format="json")
+        self.assertEqual(due.status_code, 201)
+        self.assertEqual(due.data["created"][0]["kind"], "followup_day2")
+        self.assertIn("First system message", due.data["created"][0]["prompt"])
+        # Reply stops follow-up generation.
+        self.lead.status = Lead.Status.REPLIED
+        self.lead.save()
+        blocked = self.client.post("/api/admin/leads/ai/queue/", {"lead_ids": [self.lead.id], "kind": "followup"}, format="json")
+        self.assertEqual(blocked.status_code, 400)

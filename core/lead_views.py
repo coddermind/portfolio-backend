@@ -7,7 +7,10 @@ daily limit, and a pause/stop flag checked between sends.
 """
 
 import csv
+import hashlib
+import hmac
 import io
+import json
 import random
 import threading
 import time
@@ -16,13 +19,16 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, close_old_connections
 from django.db.models import Count, Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
+from core.lead_ai import ai_summary, generate_ai_message
 from core.lead_messaging import (
     default_followup_sequence,
     detect_objection,
@@ -32,14 +38,17 @@ from core.lead_messaging import (
 )
 from core.models import (
     Lead,
+    LeadAIMessage,
     LeadBulkSendJob,
     LeadReplyDraft,
     LeadSendLog,
     LeadSettings,
+    LeadWebhookEvent,
     normalize_phone,
 )
 from core.permissions import IsSuperUser
-from core.waha import WahaError, waha_config, waha_configured, waha_send_text, waha_session_action, waha_status
+from core.waha import WahaError, configure_waha_webhook, waha_config, waha_configured, waha_send_text, waha_session_action, waha_status, webhook_summary
+from core.waha_webhook import process_waha_event, verify_waha_signature
 
 LEAD_FIELDS = [
     "business_name", "country", "city", "niche", "website", "phone_whatsapp",
@@ -126,6 +135,10 @@ def serialize_lead(lead: Lead) -> dict:
         "followup_step": lead.followup_step,
         **_followup_state(lead),
         "sent_at": lead.sent_at.isoformat() if lead.sent_at else None,
+        "last_reply_at": lead.last_reply_at.isoformat() if lead.last_reply_at else None,
+        "last_reply_message": lead.last_reply_message,
+        "system_sent_at": lead.system_sent_at.isoformat() if lead.system_sent_at else None,
+        "last_outbound_message": lead.last_outbound_message,
         "last_error": lead.last_error,
         "created_at": lead.created_at.isoformat() if lead.created_at else None,
         "updated_at": lead.updated_at.isoformat() if lead.updated_at else None,
@@ -225,13 +238,13 @@ def _followup_state(lead: Lead) -> dict:
         "next_followup_day": None,
     }
     if (
-        not lead.sent_at
+        not lead.system_sent_at
         or lead.status not in FOLLOWUP_ACTIVE_STATUSES
         or lead.followup_step >= len(FOLLOWUP_OFFSETS_DAYS)
     ):
         return state
     offset = FOLLOWUP_OFFSETS_DAYS[lead.followup_step]
-    due_at = lead.sent_at + timedelta(days=offset)
+    due_at = lead.system_sent_at + timedelta(days=offset)
     state["followup_due_at"] = due_at.isoformat()
     state["followup_due"] = timezone.now() >= due_at
     state["next_followup_day"] = offset
@@ -322,9 +335,9 @@ def _filtered_leads(params):
         due_ids = [
             lead.id
             for lead in qs.filter(
-                status__in=FOLLOWUP_ACTIVE_STATUSES, sent_at__isnull=False, followup_step__lt=3
+                status__in=FOLLOWUP_ACTIVE_STATUSES, system_sent_at__isnull=False, followup_step__lt=3
             )
-            if lead.sent_at + timedelta(days=FOLLOWUP_OFFSETS_DAYS[lead.followup_step]) <= now
+            if lead.system_sent_at + timedelta(days=FOLLOWUP_OFFSETS_DAYS[lead.followup_step]) <= now
         ]
         qs = qs.filter(pk__in=due_ids)
     return qs
@@ -367,8 +380,8 @@ def _lead_alerts() -> dict:
     now = timezone.now()
     followups_due = []
     for lead in Lead.objects.filter(
-        status__in=FOLLOWUP_ACTIVE_STATUSES, sent_at__isnull=False, followup_step__lt=3
-    ).order_by("sent_at")[:200]:
+        status__in=FOLLOWUP_ACTIVE_STATUSES, system_sent_at__isnull=False, followup_step__lt=3
+    ).order_by("system_sent_at")[:200]:
         state = _followup_state(lead)
         if state["followup_due"]:
             followups_due.append(
@@ -394,6 +407,8 @@ def _lead_alerts() -> dict:
             "lead_id": lead.id,
             "business_name": lead.business_name,
             "status": lead.status,
+            "last_reply_message": lead.last_reply_message[:200],
+            "last_reply_at": lead.last_reply_at.isoformat() if lead.last_reply_at else None,
             "updated_at": lead.updated_at.isoformat(),
         }
         for lead in Lead.objects.filter(
@@ -409,8 +424,44 @@ def _lead_alerts() -> dict:
         "failed_sends": failed,
         "recent_replies": replies,
         "pending_drafts": pending_drafts,
+        "webhook": webhook_summary(),
+        "recent_webhook_events": [
+            {
+                "id": event.id, "event_type": event.event_type,
+                "lead_id": event.lead_id, "detail": event.detail,
+                "created_at": event.created_at.isoformat(),
+            }
+            for event in LeadWebhookEvent.objects.all()[:10]
+        ],
         "generated_at": now.isoformat(),
     }
+
+
+def serialize_ai_message(message: LeadAIMessage) -> dict:
+    return {
+        "id": message.id, "lead_id": message.lead_id,
+        "business_name": message.lead.business_name,
+        "phone_whatsapp": message.lead.phone_whatsapp,
+        "country": message.lead.country, "city": message.lead.city,
+        "niche": message.lead.niche, "service_needed": message.lead.service_needed,
+        "problem": message.lead.problem, "kind": message.kind,
+        "provider": message.provider, "model": message.model,
+        "source": message.source, "prompt": message.prompt,
+        "output": message.output, "status": message.status,
+        "error": message.error,
+        "approved_at": message.approved_at.isoformat() if message.approved_at else None,
+        "sent_at": message.sent_at.isoformat() if message.sent_at else None,
+        "created_at": message.created_at.isoformat(),
+    }
+
+
+def _ai_queue() -> list:
+    return [
+        serialize_ai_message(message)
+        for message in LeadAIMessage.objects.select_related("lead").filter(
+            status__in=[LeadAIMessage.QueueStatus.PENDING, LeadAIMessage.QueueStatus.APPROVED, LeadAIMessage.QueueStatus.FAILED]
+        )[:100]
+    ]
 
 
 def _facets() -> dict:
@@ -483,6 +534,8 @@ def admin_leads_list_view(request):
             "stats": _lead_stats(),
             "facets": _facets(),
             "alerts": _lead_alerts(),
+            "ai_queue": _ai_queue(),
+            "ai": ai_summary(),
         }
     )
 
@@ -511,6 +564,9 @@ def admin_lead_detail_view(request, pk):
         ]
         data["reply_drafts"] = [
             serialize_draft(draft) for draft in lead.reply_drafts.all()[:30]
+        ]
+        data["ai_messages"] = [
+            serialize_ai_message(message) for message in lead.ai_messages.select_related("lead")[:30]
         ]
         return Response(data)
 
@@ -745,6 +801,22 @@ def admin_lead_settings_view(request):
                 settings_obj.set_waha_api_key("")
             elif str(request.data.get("waha_api_key") or "").strip():
                 settings_obj.set_waha_api_key(str(request.data["waha_api_key"]))
+            if "ai_provider" in request.data:
+                provider = str(request.data.get("ai_provider") or "openai").strip().lower()
+                if provider not in {"openai", "gemini", "openai_compatible", "template"}:
+                    return Response({"detail": "AI provider must be openai, gemini, openai_compatible or template."}, status=status.HTTP_400_BAD_REQUEST)
+                settings_obj.ai_provider = provider
+            if "ai_model" in request.data:
+                settings_obj.ai_model = str(request.data.get("ai_model") or "").strip()
+            if "ai_base_url" in request.data:
+                base_url = str(request.data.get("ai_base_url") or "").strip().rstrip("/")
+                if base_url and not base_url.startswith(("https://", "http://")):
+                    return Response({"detail": "AI base URL must start with https://"}, status=status.HTTP_400_BAD_REQUEST)
+                settings_obj.ai_base_url = base_url
+            if request.data.get("clear_ai_api_key"):
+                settings_obj.set_ai_api_key("")
+            elif str(request.data.get("ai_api_key") or "").strip():
+                settings_obj.set_ai_api_key(str(request.data["ai_api_key"]))
         except (TypeError, ValueError):
             return Response(
                 {"detail": "Settings values must be numbers."},
@@ -753,6 +825,13 @@ def admin_lead_settings_view(request):
         if settings_obj.max_delay_seconds < settings_obj.min_delay_seconds:
             settings_obj.max_delay_seconds = settings_obj.min_delay_seconds
         settings_obj.save()
+        # Saving the connection also repairs webhook + HMAC automatically.
+        # The admin never pastes a webhook URL or secret anywhere.
+        if any(key in request.data for key in ("waha_base_url", "waha_session", "waha_api_key")) and waha_config()["base_url"]:
+            try:
+                configure_waha_webhook()
+            except WahaError:
+                pass  # exact error is stored and shown in webhook status
     stats = _lead_stats()
     return Response(
         {
@@ -767,6 +846,8 @@ def admin_lead_settings_view(request):
             "waha_api_key_masked": "********" if waha_config()["api_key"] else "",
             "waha_source": waha_config()["source"],
             "waha_api_key_source": waha_config()["api_key_source"],
+            "webhook": webhook_summary(),
+            "ai": ai_summary(),
         }
     )
 
@@ -774,7 +855,7 @@ def admin_lead_settings_view(request):
 @api_view(["GET"])
 @permission_classes([IsSuperUser])
 def admin_waha_status_view(request):
-    return Response(waha_status())
+    return Response({**waha_status(), "webhook": webhook_summary()})
 
 
 @api_view(["POST"])
@@ -782,6 +863,7 @@ def admin_waha_status_view(request):
 def admin_waha_test_view(request):
     result = waha_status()
     result["ok"] = result["configured"] and result["status"] != "unreachable"
+    result["webhook"] = webhook_summary()
     return Response(result)
 
 
@@ -796,6 +878,70 @@ def admin_waha_session_view(request):
     except WahaError as exc:
         return Response({"detail": str(exc), **waha_status()}, status=status.HTTP_502_BAD_GATEWAY)
     return Response(waha_status())
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_waha_webhook_view(request):
+    """One-click webhook repair/test. Secret is generated server-side."""
+    action = str(request.data.get("action") or "configure").strip().lower()
+    if action in {"configure", "repair"}:
+        try:
+            result = configure_waha_webhook()
+        except WahaError as exc:
+            return Response(
+                {"ok": False, "detail": str(exc), "webhook": webhook_summary(), **waha_status()},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        return Response({**result, **waha_status(), "webhook": webhook_summary()})
+    if action == "test":
+        settings_obj = LeadSettings.load()
+        secret = settings_obj.ensure_webhook_secret()
+        data = {
+            "id": f"evt_dashboard_test_{int(time.time() * 1000)}",
+            "timestamp": int(time.time() * 1000),
+            "event": "session.status",
+            "session": waha_config()["session"],
+            "payload": {"name": waha_config()["session"], "status": "WEBHOOK_TEST"},
+        }
+        raw = json.dumps(data, separators=(",", ":")).encode()
+        signature = hmac.new(secret.encode(), raw, hashlib.sha512).hexdigest()
+        if not verify_waha_signature(raw, signature, secret):
+            return Response({"ok": False, "detail": "Webhook signature self-test failed.", "webhook": webhook_summary()}, status=500)
+        result = process_waha_event(data)
+        return Response({
+            "ok": True,
+            "detail": "Signed webhook test received and stored. HMAC verification is working.",
+            "test_event": result,
+            **waha_status(),
+            "webhook": webhook_summary(),
+        })
+    return Response({"detail": "Action must be configure, repair or test."}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@csrf_exempt
+@require_POST
+def waha_webhook_view(request):
+    """Public WAHA receiver. Only HMAC-SHA512 signed deliveries are accepted."""
+    raw = request.body or b""
+    if len(raw) > 1_000_000:
+        return JsonResponse({"ok": False, "detail": "Payload too large."}, status=413)
+    settings_obj = LeadSettings.load()
+    secret = settings_obj.get_webhook_secret()
+    signature = request.headers.get("X-Webhook-Hmac", "")
+    algorithm = request.headers.get("X-Webhook-Hmac-Algorithm", "sha512")
+    if not verify_waha_signature(raw, signature, secret, algorithm):
+        settings_obj.webhook_last_error = "Rejected a webhook with a missing or invalid HMAC signature."
+        settings_obj.save(update_fields=["webhook_last_error", "updated_at"])
+        return JsonResponse({"ok": False, "detail": "Invalid webhook signature."}, status=401)
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({"ok": False, "detail": "Invalid JSON."}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({"ok": False, "detail": "Invalid webhook payload."}, status=400)
+    return JsonResponse(process_waha_event(data))
 
 
 def _send_one_lead(lead: Lead, user) -> tuple[bool, str]:
@@ -821,8 +967,10 @@ def _send_one_lead(lead: Lead, user) -> tuple[bool, str]:
         return False, str(exc)
     lead.status = Lead.Status.SENT
     lead.sent_at = timezone.now()
+    lead.system_sent_at = lead.system_sent_at or lead.sent_at
+    lead.last_outbound_message = lead.first_message
     lead.last_error = ""
-    lead.save(update_fields=["status", "sent_at", "last_error", "updated_at"])
+    lead.save(update_fields=["status", "sent_at", "system_sent_at", "last_outbound_message", "last_error", "updated_at"])
     LeadSendLog.objects.create(
         lead=lead, user=user, channel="waha",
         result=LeadSendLog.Result.SENT, detail="Sent via WAHA.",
@@ -873,11 +1021,234 @@ def admin_lead_send_view(request, pk):
     )
 
 
+
+def _send_ai_message(message: LeadAIMessage, user) -> tuple[bool, str]:
+    lead = message.lead
+    if message.status != LeadAIMessage.QueueStatus.APPROVED:
+        return False, "Approve the AI message first. Nothing is auto-sent."
+    if lead.status == Lead.Status.OPTED_OUT:
+        message.status = LeadAIMessage.QueueStatus.REJECTED
+        message.error = "Lead opted out."
+        message.save(update_fields=["status", "error", "updated_at"])
+        return False, "Lead has opted out and will not be messaged."
+    if message.kind.startswith("followup"):
+        if not lead.system_sent_at:
+            return False, "Follow-ups only go to leads messaged through this system."
+        if lead.status not in FOLLOWUP_ACTIVE_STATUSES:
+            return False, f"Follow-up stopped because lead status is {lead.status}."
+    if _lead_stats()["remaining_today"] <= 0:
+        return False, "Daily sending limit reached. Resume tomorrow or raise the limit."
+    if not waha_configured():
+        return False, "WAHA is not configured yet. Fill the connection settings in WhatsApp Leads."
+    try:
+        waha_send_text(lead.phone_whatsapp, message.output)
+    except WahaError as exc:
+        message.status = LeadAIMessage.QueueStatus.FAILED
+        message.error = str(exc)
+        message.save(update_fields=["status", "error", "updated_at"])
+        lead.last_error = str(exc)
+        if message.kind == "first":
+            lead.status = Lead.Status.FAILED
+        lead.save(update_fields=["status", "last_error", "updated_at"])
+        LeadSendLog.objects.create(
+            lead=lead, user=user, channel="waha", result=LeadSendLog.Result.FAILED,
+            detail=f"AI {message.kind} message #{message.id} failed: {exc}",
+            message_preview=message.output[:500],
+        )
+        return False, str(exc)
+    now = timezone.now()
+    message.status = LeadAIMessage.QueueStatus.SENT
+    message.sent_at = now
+    message.error = ""
+    message.save(update_fields=["status", "sent_at", "error", "updated_at"])
+    if message.kind == "first":
+        lead.first_message = message.output
+        lead.status = Lead.Status.SENT
+        lead.sent_at = now
+        lead.system_sent_at = now
+    elif message.kind.startswith("followup"):
+        lead.followup_step = min(3, lead.followup_step + 1)
+        setattr(lead, {
+            "followup_day2": "followup_day2_message",
+            "followup_day5": "followup_day5_message",
+            "followup_day10": "followup_day10_message",
+        }[message.kind], message.output)
+    lead.last_outbound_message = message.output
+    lead.last_error = ""
+    lead.save()
+    LeadSendLog.objects.create(
+        lead=lead, user=user, channel="waha", result=LeadSendLog.Result.SENT,
+        detail=f"Approved AI {message.kind} message #{message.id} sent via WAHA ({message.source}).",
+        message_preview=message.output[:500],
+    )
+    return True, "Approved message sent."
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_ai_queue_view(request):
+    if request.method == "GET":
+        return Response({"queue": _ai_queue(), "ai": ai_summary()})
+    kind = str(request.data.get("kind") or "first").strip().lower()
+    if kind not in {"first", "followup", "followup_day2", "followup_day5", "followup_day10"}:
+        return Response({"detail": "Kind must be first or followup."}, status=status.HTTP_400_BAD_REQUEST)
+    raw_ids = request.data.get("lead_ids") or []
+    try:
+        lead_ids = [int(value) for value in raw_ids]
+    except (TypeError, ValueError):
+        return Response({"detail": "lead_ids must be a list of lead ids."}, status=status.HTTP_400_BAD_REQUEST)
+    if kind.startswith("followup") and not lead_ids:
+        lead_ids = [
+            lead.id for lead in Lead.objects.filter(
+                status__in=FOLLOWUP_ACTIVE_STATUSES, system_sent_at__isnull=False, followup_step__lt=3
+            ) if _followup_state(lead)["followup_due"]
+        ]
+    if not lead_ids:
+        return Response({"detail": "Select at least one lead."}, status=status.HTTP_400_BAD_REQUEST)
+    created, excluded = [], []
+    leads = {lead.id: lead for lead in Lead.objects.filter(pk__in=lead_ids)}
+    for lead_id in lead_ids:
+        lead = leads.get(lead_id)
+        if lead is None:
+            excluded.append({"id": lead_id, "reason": "Lead not found."})
+            continue
+        if lead.status == Lead.Status.OPTED_OUT:
+            excluded.append({"id": lead_id, "reason": "Opted out, never messaged."})
+            continue
+        if not normalize_phone(lead.phone_whatsapp):
+            excluded.append({"id": lead_id, "reason": "No WhatsApp number."})
+            continue
+        if kind == "first":
+            if lead.status not in SENDABLE_STATUSES:
+                excluded.append({"id": lead_id, "reason": f"Status is {lead.status}."})
+                continue
+            message_kind = "first"
+        else:
+            if not lead.system_sent_at:
+                excluded.append({"id": lead_id, "reason": "Not messaged through this system, so no follow-up."})
+                continue
+            if lead.status not in FOLLOWUP_ACTIVE_STATUSES:
+                excluded.append({"id": lead_id, "reason": f"Follow-up stopped, status is {lead.status}."})
+                continue
+            if lead.followup_step >= 3:
+                excluded.append({"id": lead_id, "reason": "All follow-ups are done."})
+                continue
+            if not _followup_state(lead)["followup_due"]:
+                excluded.append({"id": lead_id, "reason": "Follow-up is not due yet."})
+                continue
+            message_kind = f"followup_day{FOLLOWUP_OFFSETS_DAYS[lead.followup_step]}"
+        existing = LeadAIMessage.objects.filter(
+            lead=lead, kind=message_kind,
+            status__in=[LeadAIMessage.QueueStatus.PENDING, LeadAIMessage.QueueStatus.APPROVED],
+        ).first()
+        if existing:
+            excluded.append({"id": lead_id, "reason": f"AI message #{existing.id} is already in the approval queue."})
+            continue
+        created.append(serialize_ai_message(generate_ai_message(lead, message_kind, user=request.user)))
+    return Response(
+        {"created": created, "excluded": excluded, "queue": _ai_queue(), "ai": ai_summary()},
+        status=status.HTTP_201_CREATED if created else status.HTTP_400_BAD_REQUEST,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_ai_message_view(request, message_id):
+    try:
+        message = LeadAIMessage.objects.select_related("lead").get(pk=message_id)
+    except LeadAIMessage.DoesNotExist:
+        return Response({"detail": "AI message not found."}, status=status.HTTP_404_NOT_FOUND)
+    action = str(request.data.get("action") or "").strip().lower()
+    if action == "edit":
+        if message.status == LeadAIMessage.QueueStatus.SENT:
+            return Response({"detail": "A sent message cannot be edited."}, status=status.HTTP_400_BAD_REQUEST)
+        output = str(request.data.get("output") or "").strip()
+        if not output:
+            return Response({"detail": "Message cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
+        message.output = output[:1600]
+        message.save(update_fields=["output", "updated_at"])
+        return Response({"message": serialize_ai_message(message), "queue": _ai_queue()})
+    if action == "regenerate":
+        if message.status == LeadAIMessage.QueueStatus.SENT:
+            return Response({"detail": "A sent message cannot be regenerated."}, status=status.HTTP_400_BAD_REQUEST)
+        message.status = LeadAIMessage.QueueStatus.REJECTED
+        message.save(update_fields=["status", "updated_at"])
+        fresh = generate_ai_message(message.lead, message.kind, user=request.user)
+        return Response({"message": serialize_ai_message(fresh), "queue": _ai_queue(), "ai": ai_summary()})
+    if action == "approve":
+        if message.status not in {LeadAIMessage.QueueStatus.PENDING, LeadAIMessage.QueueStatus.FAILED}:
+            return Response({"detail": f"Cannot approve a message that is {message.status}."}, status=status.HTTP_400_BAD_REQUEST)
+        output = str(request.data.get("output") or "").strip()
+        if output:
+            message.output = output[:1600]
+        message.status = LeadAIMessage.QueueStatus.APPROVED
+        message.approved_by = request.user
+        message.approved_at = timezone.now()
+        message.error = ""
+        message.save()
+        return Response({"message": serialize_ai_message(message), "queue": _ai_queue()})
+    if action == "reject":
+        if message.status == LeadAIMessage.QueueStatus.SENT:
+            return Response({"detail": "A sent message cannot be rejected."}, status=status.HTTP_400_BAD_REQUEST)
+        message.status = LeadAIMessage.QueueStatus.REJECTED
+        message.save(update_fields=["status", "updated_at"])
+        return Response({"message": serialize_ai_message(message), "queue": _ai_queue()})
+    if action == "send":
+        ok, detail = _send_ai_message(message, request.user)
+        message.refresh_from_db()
+        return Response(
+            {"ok": ok, "detail": detail, "message": serialize_ai_message(message), "queue": _ai_queue()},
+            status=status.HTTP_200_OK if ok else status.HTTP_400_BAD_REQUEST,
+        )
+    return Response({"detail": "Action must be edit, regenerate, approve, reject or send."}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_ai_send_approved_view(request):
+    confirm = str(request.data.get("confirm") or "").lower() in {"1", "true", "yes"}
+    if not confirm:
+        return Response({"detail": "Sending approved messages needs explicit confirmation."}, status=status.HTTP_400_BAD_REQUEST)
+    if not waha_configured():
+        return Response({"detail": "WAHA is not configured yet."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    if LeadBulkSendJob.objects.filter(status=LeadBulkSendJob.JobStatus.RUNNING).exists():
+        return Response({"detail": "A send job is already running. Pause or stop it first."}, status=status.HTTP_409_CONFLICT)
+    remaining = _lead_stats()["remaining_today"]
+    if remaining <= 0:
+        return Response({"detail": "Daily sending limit already reached today."}, status=status.HTTP_400_BAD_REQUEST)
+    raw_ids = request.data.get("message_ids") or []
+    try:
+        message_ids = [int(value) for value in raw_ids]
+    except (TypeError, ValueError):
+        return Response({"detail": "message_ids must be a list."}, status=status.HTTP_400_BAD_REQUEST)
+    qs = LeadAIMessage.objects.select_related("lead").filter(status=LeadAIMessage.QueueStatus.APPROVED).order_by("created_at")
+    if message_ids:
+        qs = qs.filter(pk__in=message_ids)
+    messages = list(qs[:remaining])
+    if not messages:
+        return Response({"detail": "No approved AI messages are waiting."}, status=status.HTTP_400_BAD_REQUEST)
+    settings_obj = LeadSettings.load()
+    job = LeadBulkSendJob.objects.create(
+        lead_ids=[message.lead_id for message in messages],
+        ai_message_ids=[message.id for message in messages],
+        daily_limit=settings_obj.daily_limit,
+        min_delay_seconds=settings_obj.min_delay_seconds,
+        max_delay_seconds=settings_obj.max_delay_seconds,
+        created_by=request.user,
+    )
+    _start_job_thread(job.id)
+    return Response({"job": serialize_job(job), "queued": len(messages)}, status=status.HTTP_201_CREATED)
+
+
 def serialize_job(job: LeadBulkSendJob) -> dict:
     return {
         "id": job.id,
         "status": job.status,
         "total": len(job.lead_ids or []),
+        "ai_message_ids": job.ai_message_ids or [],
         "current_index": job.current_index,
         "sent_count": job.sent_count,
         "failed_count": job.failed_count,
@@ -916,7 +1287,18 @@ def _run_bulk_job(job_id: int) -> None:
                 return
             lead_id = lead_ids[job.current_index]
             lead = Lead.objects.filter(pk=lead_id).first()
-            if lead is None or lead.status not in SENDABLE_STATUSES:
+            ai_message_id = (job.ai_message_ids or [None] * len(lead_ids))[job.current_index] if job.ai_message_ids else None
+            if ai_message_id:
+                ai_message = LeadAIMessage.objects.select_related("lead").filter(pk=ai_message_id).first()
+                if ai_message is None:
+                    job.skipped_count += 1
+                else:
+                    ok, _detail = _send_ai_message(ai_message, job.created_by)
+                    if ok:
+                        job.sent_count += 1
+                    else:
+                        job.failed_count += 1
+            elif lead is None or lead.status not in SENDABLE_STATUSES:
                 job.skipped_count += 1
                 if lead is not None:
                     LeadSendLog.objects.create(
@@ -1156,6 +1538,11 @@ def admin_lead_followup_view(request, pk):
             {"detail": "This lead opted out. Follow-ups are stopped."},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    if not lead.system_sent_at:
+        return Response(
+            {"detail": "Follow-ups only go to leads messaged through this system."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     if lead.status not in FOLLOWUP_ACTIVE_STATUSES:
         return Response(
             {"detail": f"No follow-up is active while status is {lead.status}."},
@@ -1185,35 +1572,23 @@ def admin_lead_followup_view(request, pk):
         )
         lead.refresh_from_db()
         return Response({"ok": True, "detail": f"Day {day} follow-up marked sent.", "lead": serialize_lead(lead)})
-    if not waha_configured():
-        return Response(
-            {"detail": "WAHA is not configured yet. Fill the connection settings in WhatsApp Leads."},
-            status=status.HTTP_503_SERVICE_UNAVAILABLE,
-        )
-    try:
-        waha_send_text(lead.phone_whatsapp, message)
-    except WahaError as exc:
-        lead.last_error = str(exc)
-        lead.save(update_fields=["last_error", "updated_at"])
-        LeadSendLog.objects.create(
-            lead=lead, user=request.user, channel="waha",
-            result=LeadSendLog.Result.FAILED,
-            detail=f"Day {day} follow-up failed: {exc}",
-            message_preview=message[:500],
-        )
-        return Response({"ok": False, "detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
-    lead.followup_step += 1
-    lead.last_error = ""
-    lead.save(update_fields=["followup_step", "last_error", "updated_at"])
-    LeadSendLog.objects.create(
-        lead=lead, user=request.user, channel="waha",
-        result=LeadSendLog.Result.SENT,
-        detail=f"Day {day} follow-up sent via WAHA.",
-        message_preview=message[:500],
+    # AI writes the follow-up from the prior system message and no-reply
+    # context. It enters the approval queue; it is not sent here.
+    kind = f"followup_day{day}"
+    existing = LeadAIMessage.objects.filter(
+        lead=lead, kind=kind,
+        status__in=[LeadAIMessage.QueueStatus.PENDING, LeadAIMessage.QueueStatus.APPROVED],
+    ).first()
+    ai_message = existing or generate_ai_message(lead, kind, user=request.user)
+    return Response(
+        {
+            "ok": True,
+            "detail": f"Day {day} follow-up written and waiting in the AI approval queue.",
+            "ai_message": serialize_ai_message(ai_message),
+            "queue": _ai_queue(), "ai": ai_summary(),
+        },
+        status=status.HTTP_201_CREATED,
     )
-    lead.refresh_from_db()
-    return Response({"ok": True, "detail": f"Day {day} follow-up sent.", "lead": serialize_lead(lead)})
-
 
 @api_view(["POST"])
 @permission_classes([IsSuperUser])
@@ -1238,10 +1613,10 @@ def admin_lead_log_reply_view(request, pk):
         lead.status = suggested
         lead.save(update_fields=["status", "updated_at"])
     kind = detect_objection(incoming)
-    generated = generate_reply_draft(lead, incoming, kind)
+    ai_message = generate_ai_message(lead, "reply", user=request.user, incoming=incoming)
     draft = LeadReplyDraft.objects.create(
         lead=lead, kind=kind, incoming_message=incoming,
-        draft_text=generated["draft_text"],
+        draft_text=ai_message.output,
         language=lead.language or ("Roman Urdu" if (lead.country or "").lower() == "pakistan" else "English"),
         suggested_status=suggested, created_by=request.user,
     )
@@ -1258,6 +1633,8 @@ def admin_lead_log_reply_view(request, pk):
             "draft": serialize_draft(draft),
             "suggested_status": suggested,
             "status_applied": apply_status,
+            "ai_message": serialize_ai_message(ai_message),
+            "ai": ai_summary(),
         },
         status=status.HTTP_201_CREATED,
     )
@@ -1278,14 +1655,21 @@ def admin_lead_reply_draft_view(request, pk):
     if kind not in valid_kinds:
         kind = "reply"
     generated = generate_reply_draft(lead, incoming, kind)
-    draft_text = str(request.data.get("draft_text") or "").strip() or generated["draft_text"]
+    supplied = str(request.data.get("draft_text") or "").strip()
+    ai_message = None if supplied else generate_ai_message(lead, "reply", user=request.user, incoming=incoming)
+    draft_text = supplied or ai_message.output
     draft = LeadReplyDraft.objects.create(
         lead=lead, kind=kind, incoming_message=incoming, draft_text=draft_text,
         language=lead.language or ("Roman Urdu" if (lead.country or "").lower() == "pakistan" else "English"),
         tone=str(request.data.get("tone") or "friendly").strip() or "friendly",
         suggested_status=generated["suggested_status"], created_by=request.user,
     )
-    return Response({"draft": serialize_draft(draft)}, status=status.HTTP_201_CREATED)
+    return Response(
+        {"draft": serialize_draft(draft),
+         "ai_message": serialize_ai_message(ai_message) if ai_message else None,
+         "ai": ai_summary()},
+        status=status.HTTP_201_CREATED,
+    )
 
 
 @api_view(["GET", "PATCH", "POST"])
@@ -1371,6 +1755,12 @@ def admin_lead_draft_detail_view(request, draft_id):
         draft.status = LeadReplyDraft.DraftStatus.SENT
         draft.sent_at = timezone.now()
         draft.save(update_fields=["status", "sent_at", "updated_at"])
+        lead.last_outbound_message = draft.draft_text
+        lead.save(update_fields=["last_outbound_message", "updated_at"])
+        LeadAIMessage.objects.filter(
+            lead=lead, kind="reply", output=draft.draft_text,
+            status__in=[LeadAIMessage.QueueStatus.PENDING, LeadAIMessage.QueueStatus.APPROVED],
+        ).update(status=LeadAIMessage.QueueStatus.SENT, sent_at=timezone.now())
         LeadSendLog.objects.create(
             lead=lead, user=request.user, channel="waha",
             result=LeadSendLog.Result.SENT,
