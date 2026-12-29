@@ -7,6 +7,17 @@ from core.education_views import (
     admin_education_detail_view,
     admin_education_list_view,
 )
+from core.lead_views import (
+    admin_lead_bulk_job_view,
+    admin_lead_detail_view,
+    admin_lead_send_view,
+    admin_lead_settings_view,
+    admin_leads_bulk_send_view,
+    admin_leads_export_view,
+    admin_leads_import_view,
+    admin_leads_list_view,
+    admin_waha_status_view,
+)
 from core.media_views import serve_local_media
 from core.project_views import (
     admin_projects_detail_view,
@@ -56,6 +67,15 @@ urlpatterns = [
     path("api/admin/projects/<int:pk>/", admin_projects_detail_view, name="admin_projects_detail"),
     path("api/admin/education/", admin_education_list_view, name="admin_education_list"),
     path("api/admin/education/<int:pk>/", admin_education_detail_view, name="admin_education_detail"),
+    path("api/admin/leads/", admin_leads_list_view, name="admin_leads_list"),
+    path("api/admin/leads/import/", admin_leads_import_view, name="admin_leads_import"),
+    path("api/admin/leads/export/", admin_leads_export_view, name="admin_leads_export"),
+    path("api/admin/leads/settings/", admin_lead_settings_view, name="admin_lead_settings"),
+    path("api/admin/leads/waha/status/", admin_waha_status_view, name="admin_waha_status"),
+    path("api/admin/leads/bulk-send/", admin_leads_bulk_send_view, name="admin_leads_bulk_send"),
+    path("api/admin/leads/bulk-send/<int:job_id>/", admin_lead_bulk_job_view, name="admin_lead_bulk_job"),
+    path("api/admin/leads/<int:pk>/", admin_lead_detail_view, name="admin_lead_detail"),
+    path("api/admin/leads/<int:pk>/send/", admin_lead_send_view, name="admin_lead_send"),
     # Django admin
     path("django-admin/", admin.site.urls),
 ]

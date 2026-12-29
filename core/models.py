@@ -459,3 +459,172 @@ class ContactMessage(models.Model):
 
     def __str__(self):
         return f"Message from {self.name} ({self.email})"
+
+
+def normalize_phone(value: str) -> str:
+    """Digits only, used for duplicate checks and WAHA chat ids."""
+    return "".join(ch for ch in str(value or "") if ch.isdigit())
+
+
+class Lead(models.Model):
+    """WhatsApp client-hunting lead (business with a public number)."""
+
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        QUEUED = "queued", "Queued"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+        REPLIED = "replied", "Replied"
+        INTERESTED = "interested", "Interested"
+        WON = "won", "Won"
+        LOST = "lost", "Lost"
+        OPTED_OUT = "opted_out", "Opted out"
+
+    class Priority(models.TextChoices):
+        HIGH = "high", "High"
+        MEDIUM = "medium", "Medium"
+        LOW = "low", "Low"
+
+    business_name = models.CharField(max_length=300)
+    country = models.CharField(max_length=120, blank=True, default="")
+    city = models.CharField(max_length=120, blank=True, default="")
+    niche = models.CharField(max_length=200, blank=True, default="")
+    website = models.CharField(max_length=500, blank=True, default="")
+    phone_whatsapp = models.CharField(max_length=40, blank=True, default="")
+    email = models.EmailField(blank=True, default="")
+    rating = models.DecimalField(
+        max_digits=3, decimal_places=2, null=True, blank=True
+    )
+    reviews = models.PositiveIntegerField(null=True, blank=True)
+    problem = models.TextField(blank=True, default="")
+    service_angle = models.TextField(blank=True, default="")
+    first_message = models.TextField(blank=True, default="")
+    priority = models.CharField(
+        max_length=10, choices=Priority.choices, default=Priority.MEDIUM
+    )
+    source_url = models.CharField(max_length=1000, blank=True, default="")
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.NEW, db_index=True
+    )
+    notes = models.TextField(blank=True, default="")
+    campaign = models.CharField(max_length=200, blank=True, default="", db_index=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True, default="")
+    # Normalized copies for the duplicate check (phone digits + business name).
+    phone_normalized = models.CharField(max_length=40, blank=True, default="", editable=False)
+    business_normalized = models.CharField(max_length=300, blank=True, default="", editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "WhatsApp lead"
+        verbose_name_plural = "WhatsApp leads"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["phone_normalized", "business_normalized"],
+                condition=~models.Q(phone_normalized=""),
+                name="unique_lead_phone_business",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["status", "campaign"]),
+            models.Index(fields=["country", "niche"]),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.phone_normalized = normalize_phone(self.phone_whatsapp)
+        self.business_normalized = " ".join(
+            str(self.business_name or "").strip().lower().split()
+        )
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.business_name} ({self.phone_whatsapp or 'no phone'})"
+
+
+class LeadSendLog(models.Model):
+    """Audit log for every send attempt (WAHA or manual mark-sent)."""
+
+    class Result(models.TextChoices):
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+        SKIPPED = "skipped", "Skipped"
+        MANUAL_SENT = "manual_sent", "Marked sent manually"
+
+    lead = models.ForeignKey(Lead, on_delete=models.CASCADE, related_name="send_logs")
+    user = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="lead_send_logs"
+    )
+    channel = models.CharField(max_length=20, default="waha")
+    result = models.CharField(max_length=20, choices=Result.choices)
+    detail = models.TextField(blank=True, default="")
+    message_preview = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "lead send log"
+        verbose_name_plural = "lead send logs"
+
+    def __str__(self):
+        return f"{self.lead_id} {self.result} {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class LeadSettings(models.Model):
+    """Singleton settings for WhatsApp lead sending."""
+
+    daily_limit = models.PositiveIntegerField(default=20)
+    min_delay_seconds = models.PositiveIntegerField(default=45)
+    max_delay_seconds = models.PositiveIntegerField(default=120)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "lead sending settings"
+        verbose_name_plural = "lead sending settings"
+
+    @classmethod
+    def load(cls) -> "LeadSettings":
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return f"Daily limit {self.daily_limit}, delay {self.min_delay_seconds}-{self.max_delay_seconds}s"
+
+
+class LeadBulkSendJob(models.Model):
+    """Server-side bulk send job; a background thread walks lead_ids with
+    human delays and checks the pause/stop flag between sends."""
+
+    class JobStatus(models.TextChoices):
+        RUNNING = "running", "Running"
+        PAUSED = "paused", "Paused"
+        STOPPED = "stopped", "Stopped"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+
+    status = models.CharField(
+        max_length=20, choices=JobStatus.choices, default=JobStatus.RUNNING
+    )
+    lead_ids = models.JSONField(default=list)
+    current_index = models.PositiveIntegerField(default=0)
+    sent_count = models.PositiveIntegerField(default=0)
+    failed_count = models.PositiveIntegerField(default=0)
+    skipped_count = models.PositiveIntegerField(default=0)
+    daily_limit = models.PositiveIntegerField(default=20)
+    min_delay_seconds = models.PositiveIntegerField(default=45)
+    max_delay_seconds = models.PositiveIntegerField(default=120)
+    last_error = models.TextField(blank=True, default="")
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="lead_bulk_jobs"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "lead bulk send job"
+        verbose_name_plural = "lead bulk send jobs"
+
+    def __str__(self):
+        return f"Bulk job {self.pk} {self.status} {self.current_index}/{len(self.lead_ids or [])}"

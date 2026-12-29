@@ -14,3 +14,5 @@ dj-database-url>=2.2,<3
 psycopg2-binary>=2.9,<3
 # MySQL driver (mysql:// or mysql2:// DATABASE_URL)
 PyMySQL>=1.1,<2
+# Excel import/export for WhatsApp leads admin
+openpyxl>=3.1,<4
