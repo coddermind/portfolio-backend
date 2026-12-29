@@ -932,8 +932,18 @@ def waha_webhook_view(request):
     signature = request.headers.get("X-Webhook-Hmac", "")
     algorithm = request.headers.get("X-Webhook-Hmac-Algorithm", "sha512")
     if not verify_waha_signature(raw, signature, secret, algorithm):
-        settings_obj.webhook_last_error = "Rejected a webhook with a missing or invalid HMAC signature."
-        settings_obj.save(update_fields=["webhook_last_error", "updated_at"])
+        # Keep this separate from webhook_last_error: an unsigned probe or
+        # stale retry must not make a healthy signed WAHA setup look broken.
+        # The next valid signed event clears it automatically.
+        from django.utils import timezone as dj_timezone
+        reason = (
+            "Rejected an unsigned webhook (missing X-Webhook-Hmac header)."
+            if not signature else
+            f"Rejected a webhook with an invalid HMAC signature (algorithm header: {algorithm or 'missing'})."
+        )
+        settings_obj.webhook_last_rejected_at = dj_timezone.now()
+        settings_obj.webhook_last_rejected_reason = reason
+        settings_obj.save(update_fields=["webhook_last_rejected_at", "webhook_last_rejected_reason", "updated_at"])
         return JsonResponse({"ok": False, "detail": "Invalid webhook signature."}, status=401)
     try:
         data = json.loads(raw.decode("utf-8"))

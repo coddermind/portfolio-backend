@@ -156,8 +156,11 @@ def process_waha_event(data: dict) -> dict:
         settings_obj.webhook_last_event_at = timezone.now()
         settings_obj.webhook_last_event_type = event_type
         settings_obj.webhook_last_error = ""
+        settings_obj.webhook_last_rejected_at = None
+        settings_obj.webhook_last_rejected_reason = ""
         settings_obj.save(update_fields=[
-            "webhook_last_event_at", "webhook_last_event_type", "webhook_last_error", "updated_at",
+            "webhook_last_event_at", "webhook_last_event_type", "webhook_last_error",
+            "webhook_last_rejected_at", "webhook_last_rejected_reason", "updated_at",
         ])
     if notify and lead:
         threading.Thread(target=_notify_owner, args=(lead.id, body), daemon=True).start()

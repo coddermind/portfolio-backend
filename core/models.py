@@ -635,6 +635,8 @@ class LeadSettings(models.Model):
     webhook_last_event_at = models.DateTimeField(null=True, blank=True)
     webhook_last_event_type = models.CharField(max_length=80, blank=True, default="")
     webhook_last_error = models.TextField(blank=True, default="")
+    webhook_last_rejected_at = models.DateTimeField(null=True, blank=True)
+    webhook_last_rejected_reason = models.CharField(max_length=300, blank=True, default="")
     ai_provider = models.CharField(max_length=40, blank=True, default="openai")
     ai_model = models.CharField(max_length=160, blank=True, default="")
     ai_base_url = models.CharField(max_length=500, blank=True, default="")

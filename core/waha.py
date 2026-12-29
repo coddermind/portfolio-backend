@@ -179,6 +179,7 @@ def webhook_summary() -> dict:
             "configured": False, "secret_set": False, "url": webhook_public_url(),
             "events": WEBHOOK_EVENTS, "configured_at": None,
             "last_event_at": None, "last_event_type": "", "last_error": "",
+            "last_rejected_at": None, "last_rejected_reason": "", "healthy": False,
         }
     return {
         "configured": bool(saved.webhook_configured_at and saved.webhook_secret_encrypted),
@@ -189,6 +190,9 @@ def webhook_summary() -> dict:
         "last_event_at": saved.webhook_last_event_at.isoformat() if saved.webhook_last_event_at else None,
         "last_event_type": saved.webhook_last_event_type,
         "last_error": saved.webhook_last_error,
+        "last_rejected_at": saved.webhook_last_rejected_at.isoformat() if saved.webhook_last_rejected_at else None,
+        "last_rejected_reason": saved.webhook_last_rejected_reason,
+        "healthy": bool(saved.webhook_last_event_at and (not saved.webhook_last_rejected_at or saved.webhook_last_event_at >= saved.webhook_last_rejected_at) and not saved.webhook_last_error),
     }
 
 
@@ -245,9 +249,24 @@ def configure_waha_webhook() -> dict:
         settings_obj.webhook_last_error = str(exc)[:1000]
         settings_obj.save(update_fields=["webhook_last_error", "updated_at"])
         raise
+    # Read the session back and prove WAHA stored the same HMAC key.
+    # The secret itself is compared in-process and never returned/logged.
+    try:
+        verified_session = _request_json("GET", f"/api/sessions/{session_name}")
+        hooks = ((verified_session.get("config") or {}).get("webhooks") or []) if isinstance(verified_session, dict) else []
+        ours = [h for h in hooks if isinstance(h, dict) and h.get("url") == desired["url"]]
+        stored_key = str(((ours[0].get("hmac") or {}).get("key") or "")) if ours else ""
+        if stored_key != secret:
+            raise WahaError("WAHA did not store the webhook HMAC key. Repair was not applied.")
+    except WahaError as exc:
+        settings_obj.webhook_last_error = str(exc)[:1000]
+        settings_obj.save(update_fields=["webhook_last_error", "updated_at"])
+        raise
     settings_obj.webhook_configured_at = timezone.now()
     settings_obj.webhook_last_error = ""
-    settings_obj.save(update_fields=["webhook_configured_at", "webhook_last_error", "updated_at"])
+    settings_obj.webhook_last_rejected_at = None
+    settings_obj.webhook_last_rejected_reason = ""
+    settings_obj.save(update_fields=["webhook_configured_at", "webhook_last_error", "webhook_last_rejected_at", "webhook_last_rejected_reason", "updated_at"])
     return {
         "ok": True,
         "detail": "Webhook and HMAC are configured on the WAHA session.",

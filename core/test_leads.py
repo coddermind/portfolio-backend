@@ -463,6 +463,13 @@ class WahaWebhookTests(TestCase):
             secret="wrong",
         )
         self.assertEqual(response.status_code, 401)
+        self.settings_obj.refresh_from_db()
+        self.assertEqual(self.settings_obj.webhook_last_error, "")
+        self.assertIn("invalid HMAC", self.settings_obj.webhook_last_rejected_reason)
+        valid = self.signed_post({"id": "evt_after_bad", "event": "session.status", "session": "default", "payload": {"status": "WORKING"}})
+        self.assertEqual(valid.status_code, 200)
+        self.settings_obj.refresh_from_db()
+        self.assertEqual(self.settings_obj.webhook_last_rejected_reason, "")
         self.lead.refresh_from_db()
         self.assertEqual(self.lead.status, Lead.Status.SENT)
 
@@ -505,10 +512,12 @@ class WahaWebhookTests(TestCase):
         self.settings_obj.set_waha_api_key("api-key")
         self.settings_obj.save()
         calls = []
+        stored = {"config": {"noweb": {"enabled": {"store": True}}, "webhooks": [{"url": "https://other.example/hook", "events": ["message"]}]}}
         def fake_request(method, path, payload=None, timeout=15):
             calls.append((method, path, payload))
             if method == "GET":
-                return {"name": "default", "status": "WORKING", "config": {"noweb": {"enabled": {"store": True}}, "webhooks": [{"url": "https://other.example/hook", "events": ["message"]}]}}
+                return {"name": "default", "status": "WORKING", "config": stored["config"]}
+            stored["config"] = payload["config"]
             return {"name": "default", "status": "STARTING", "config": payload["config"]}
         with patch("core.waha._request_json", side_effect=fake_request):
             response = self.client.post("/api/admin/leads/waha/webhook/", {"action": "repair"}, format="json")
