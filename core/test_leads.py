@@ -530,7 +530,8 @@ class WahaWebhookTests(TestCase):
         self.assertEqual(len(hooks), 2)
         ours = [hook for hook in hooks if hook["url"].endswith("/api/webhooks/waha/")][0]
         self.assertEqual(ours["events"], ["message", "message.ack", "session.status"])
-        self.assertEqual(ours["hmac"]["key"], self.secret)
+        self.assertNotEqual(ours["hmac"]["key"], self.secret)
+        self.assertNotIn(ours["hmac"]["key"], str(response.data))
 
     def test_dashboard_signed_test(self):
         response = self.client.post("/api/admin/leads/waha/webhook/", {"action": "test"}, format="json")

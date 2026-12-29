@@ -679,6 +679,14 @@ class LeadSettings(models.Model):
         self.save(update_fields=["webhook_secret_encrypted", "updated_at"])
         return secret
 
+    def rotate_webhook_secret(self):
+        import secrets
+        from core.secret_crypto import encrypt_secret
+        secret = secrets.token_urlsafe(48)
+        self.webhook_secret_encrypted = encrypt_secret(secret)
+        self.save(update_fields=["webhook_secret_encrypted", "updated_at"])
+        return secret
+
     @classmethod
     def load(cls) -> "LeadSettings":
         obj, _ = cls.objects.get_or_create(pk=1)

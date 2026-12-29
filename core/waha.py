@@ -217,7 +217,8 @@ def configure_waha_webhook() -> dict:
     if not cfg["base_url"]:
         raise WahaError("WAHA is not configured. Save the WAHA URL and API key first.")
     settings_obj = LeadSettings.load()
-    secret = settings_obj.ensure_webhook_secret()
+    old_secret_encrypted = settings_obj.webhook_secret_encrypted
+    secret = settings_obj.rotate_webhook_secret()
     desired = _desired_webhook(secret)
     session_name = cfg["session"]
     try:
@@ -246,8 +247,9 @@ def configure_waha_webhook() -> dict:
                 {"name": session_name, "config": config},
             )
     except WahaError as exc:
+        settings_obj.webhook_secret_encrypted = old_secret_encrypted
         settings_obj.webhook_last_error = str(exc)[:1000]
-        settings_obj.save(update_fields=["webhook_last_error", "updated_at"])
+        settings_obj.save(update_fields=["webhook_secret_encrypted", "webhook_last_error", "updated_at"])
         raise
     # Read the session back and prove WAHA stored the same HMAC key.
     # The secret itself is compared in-process and never returned/logged.
@@ -259,8 +261,9 @@ def configure_waha_webhook() -> dict:
         if stored_key != secret:
             raise WahaError("WAHA did not store the webhook HMAC key. Repair was not applied.")
     except WahaError as exc:
+        settings_obj.webhook_secret_encrypted = old_secret_encrypted
         settings_obj.webhook_last_error = str(exc)[:1000]
-        settings_obj.save(update_fields=["webhook_last_error", "updated_at"])
+        settings_obj.save(update_fields=["webhook_secret_encrypted", "webhook_last_error", "updated_at"])
         raise
     settings_obj.webhook_configured_at = timezone.now()
     settings_obj.webhook_last_error = ""
