@@ -18,7 +18,7 @@ import os
 import urllib.error
 import urllib.request
 
-from core.models import normalize_phone
+from core.models import LeadSettings, normalize_phone
 
 
 class WahaError(Exception):
@@ -26,10 +26,18 @@ class WahaError(Exception):
 
 
 def waha_config() -> dict:
+    """Admin dashboard settings win; env vars are bootstrap fallback."""
+    try:
+        saved = LeadSettings.load()
+        db_url, db_key, db_session = saved.waha_base_url.strip(), saved.get_waha_api_key(), saved.waha_session.strip()
+    except Exception:
+        db_url = db_key = db_session = ""
     return {
-        "base_url": os.getenv("WAHA_BASE_URL", "").strip().rstrip("/"),
-        "api_key": os.getenv("WAHA_API_KEY", "").strip(),
-        "session": os.getenv("WAHA_SESSION", "default").strip() or "default",
+        "base_url": (db_url or os.getenv("WAHA_BASE_URL", "")).strip().rstrip("/"),
+        "api_key": (db_key or os.getenv("WAHA_API_KEY", "")).strip(),
+        "session": (db_session or os.getenv("WAHA_SESSION", "default")).strip() or "default",
+        "source": "dashboard" if db_url else ("environment" if os.getenv("WAHA_BASE_URL", "").strip() else "none"),
+        "api_key_source": "dashboard" if db_key else ("environment" if os.getenv("WAHA_API_KEY", "").strip() else "none"),
     }
 
 
@@ -40,7 +48,7 @@ def waha_configured() -> bool:
 def _request(method: str, path: str, payload: dict | None = None, timeout: int = 15):
     cfg = waha_config()
     if not cfg["base_url"]:
-        raise WahaError("WAHA is not configured on the backend (WAHA_BASE_URL is missing).")
+        raise WahaError("WAHA is not configured. Add the WAHA URL and API key in WhatsApp Leads settings.")
     data = json.dumps(payload).encode() if payload is not None else None
     headers = {"Accept": "application/json"}
     if data is not None:
@@ -81,13 +89,10 @@ def waha_status() -> dict:
         "status": "not_configured" if not cfg["base_url"] else "unknown",
         "me": None,
         "qr_data_url": None,
-        "error": "",
+        "error": "", "base_url": cfg["base_url"], "source": cfg["source"], "api_key_set": bool(cfg["api_key"]), "api_key_source": cfg["api_key_source"],
     }
     if not cfg["base_url"]:
-        result["error"] = (
-            "WAHA is not configured. Set WAHA_BASE_URL, WAHA_API_KEY and "
-            "WAHA_SESSION on the backend, then redeploy."
-        )
+        result["error"] = "WAHA is not configured. Fill the connection settings on this page and save."
         return result
     try:
         session = _request_json("GET", f"/api/sessions/{cfg['session']}")
@@ -134,3 +139,18 @@ def waha_send_text(phone: str, text: str) -> dict:
     }
     response = _request_json("POST", "/api/sendText", payload, timeout=30)
     return response if isinstance(response, dict) else {"response": response}
+
+
+def waha_session_action(action: str) -> dict:
+    cfg = waha_config()
+    session = cfg["session"]
+    if action == "start":
+        try:
+            return _request_json("POST", f"/api/sessions/{session}/start", {})
+        except WahaError:
+            return _request_json("POST", "/api/sessions/start", {"name": session})
+    if action == "restart":
+        return _request_json("POST", f"/api/sessions/{session}/restart", {})
+    if action == "stop":
+        return _request_json("POST", f"/api/sessions/{session}/stop", {})
+    raise WahaError("Unknown session action.")

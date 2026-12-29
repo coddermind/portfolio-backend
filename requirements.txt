@@ -16,3 +16,4 @@ psycopg2-binary>=2.9,<3
 PyMySQL>=1.1,<2
 # Excel import/export for WhatsApp leads admin
 openpyxl>=3.1,<4
+cryptography>=42,<46

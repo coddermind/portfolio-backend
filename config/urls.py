@@ -22,7 +22,9 @@ from core.lead_views import (
     admin_leads_export_view,
     admin_leads_import_view,
     admin_leads_list_view,
+    admin_waha_session_view,
     admin_waha_status_view,
+    admin_waha_test_view,
 )
 from core.media_views import serve_local_media
 from core.project_views import (
@@ -78,6 +80,8 @@ urlpatterns = [
     path("api/admin/leads/export/", admin_leads_export_view, name="admin_leads_export"),
     path("api/admin/leads/settings/", admin_lead_settings_view, name="admin_lead_settings"),
     path("api/admin/leads/waha/status/", admin_waha_status_view, name="admin_waha_status"),
+    path("api/admin/leads/waha/test/", admin_waha_test_view, name="admin_waha_test"),
+    path("api/admin/leads/waha/session/", admin_waha_session_view, name="admin_waha_session"),
     path("api/admin/leads/bulk-send/", admin_leads_bulk_send_view, name="admin_leads_bulk_send"),
     path("api/admin/leads/bulk-send/<int:job_id>/", admin_lead_bulk_job_view, name="admin_lead_bulk_job"),
     path("api/admin/leads/<int:pk>/", admin_lead_detail_view, name="admin_lead_detail"),

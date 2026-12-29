@@ -265,6 +265,15 @@ class LeadAdminApiTests(TestCase):
         self.assertEqual(response.data["daily_limit"], 15)
         self.assertEqual(response.data["remaining_today"], 15)
 
+    def test_waha_dashboard_settings_encrypted_and_masked(self):
+        response = self.client.patch("/api/admin/leads/settings/", {"waha_base_url":"https://waha.example.com/","waha_session":"sales","waha_api_key":"secret-key-123"}, format="json")
+        self.assertEqual(response.data["waha_base_url"], "https://waha.example.com")
+        self.assertTrue(response.data["waha_api_key_set"])
+        self.assertNotIn("secret-key-123", str(response.data))
+        saved = LeadSettings.load()
+        self.assertNotIn("secret-key-123", saved.waha_api_key_encrypted)
+        self.assertEqual(saved.get_waha_api_key(), "secret-key-123")
+
 
 class LeadCategorizationFollowupDraftTests(TestCase):
     def setUp(self):

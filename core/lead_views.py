@@ -39,7 +39,7 @@ from core.models import (
     normalize_phone,
 )
 from core.permissions import IsSuperUser
-from core.waha import WahaError, waha_configured, waha_send_text, waha_status
+from core.waha import WahaError, waha_config, waha_configured, waha_send_text, waha_session_action, waha_status
 
 LEAD_FIELDS = [
     "business_name", "country", "city", "niche", "website", "phone_whatsapp",
@@ -734,6 +734,17 @@ def admin_lead_settings_view(request):
                 settings_obj.min_delay_seconds = max(5, min(3600, int(request.data["min_delay_seconds"])))
             if "max_delay_seconds" in request.data:
                 settings_obj.max_delay_seconds = max(5, min(3600, int(request.data["max_delay_seconds"])))
+            if "waha_base_url" in request.data:
+                url = str(request.data.get("waha_base_url") or "").strip().rstrip("/")
+                if url and not url.startswith(("https://", "http://")):
+                    return Response({"detail": "WAHA URL must start with https://"}, status=status.HTTP_400_BAD_REQUEST)
+                settings_obj.waha_base_url = url
+            if "waha_session" in request.data:
+                settings_obj.waha_session = str(request.data.get("waha_session") or "").strip() or "default"
+            if request.data.get("clear_waha_api_key"):
+                settings_obj.set_waha_api_key("")
+            elif str(request.data.get("waha_api_key") or "").strip():
+                settings_obj.set_waha_api_key(str(request.data["waha_api_key"]))
         except (TypeError, ValueError):
             return Response(
                 {"detail": "Settings values must be numbers."},
@@ -750,6 +761,12 @@ def admin_lead_settings_view(request):
             "max_delay_seconds": settings_obj.max_delay_seconds,
             "sent_today": stats["sent_today"],
             "remaining_today": stats["remaining_today"],
+            "waha_base_url": waha_config()["base_url"],
+            "waha_session": waha_config()["session"],
+            "waha_api_key_set": bool(waha_config()["api_key"]),
+            "waha_api_key_masked": "********" if waha_config()["api_key"] else "",
+            "waha_source": waha_config()["source"],
+            "waha_api_key_source": waha_config()["api_key_source"],
         }
     )
 
@@ -757,6 +774,27 @@ def admin_lead_settings_view(request):
 @api_view(["GET"])
 @permission_classes([IsSuperUser])
 def admin_waha_status_view(request):
+    return Response(waha_status())
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+def admin_waha_test_view(request):
+    result = waha_status()
+    result["ok"] = result["configured"] and result["status"] != "unreachable"
+    return Response(result)
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+def admin_waha_session_view(request):
+    action = str(request.data.get("action") or "")
+    if action not in {"start", "restart", "stop"}:
+        return Response({"detail": "Action must be start, restart or stop."}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        waha_session_action(action)
+    except WahaError as exc:
+        return Response({"detail": str(exc), **waha_status()}, status=status.HTTP_502_BAD_GATEWAY)
     return Response(waha_status())
 
 
@@ -824,7 +862,7 @@ def admin_lead_send_view(request, pk):
         )
     if not waha_configured():
         return Response(
-            {"detail": "WAHA is not configured on the backend yet (WAHA_BASE_URL, WAHA_API_KEY, WAHA_SESSION)."},
+            {"detail": "WAHA is not configured yet. Fill the connection settings in WhatsApp Leads."},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
     ok, detail = _send_one_lead(lead, request.user)
@@ -959,7 +997,7 @@ def admin_leads_bulk_send_view(request):
         )
     if not waha_configured():
         return Response(
-            {"detail": "WAHA is not configured on the backend yet (WAHA_BASE_URL, WAHA_API_KEY, WAHA_SESSION)."},
+            {"detail": "WAHA is not configured yet. Fill the connection settings in WhatsApp Leads."},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
     active = LeadBulkSendJob.objects.filter(
@@ -1048,7 +1086,7 @@ def admin_lead_bulk_job_view(request, job_id):
     elif action == "resume" and job.status == LeadBulkSendJob.JobStatus.PAUSED:
         if not waha_configured():
             return Response(
-                {"detail": "WAHA is not configured on the backend yet."},
+                {"detail": "WAHA is not configured yet. Fill the connection settings in WhatsApp Leads."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         job.status = LeadBulkSendJob.JobStatus.RUNNING
@@ -1149,7 +1187,7 @@ def admin_lead_followup_view(request, pk):
         return Response({"ok": True, "detail": f"Day {day} follow-up marked sent.", "lead": serialize_lead(lead)})
     if not waha_configured():
         return Response(
-            {"detail": "WAHA is not configured on the backend yet (WAHA_BASE_URL, WAHA_API_KEY, WAHA_SESSION)."},
+            {"detail": "WAHA is not configured yet. Fill the connection settings in WhatsApp Leads."},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
     try:
@@ -1317,7 +1355,7 @@ def admin_lead_draft_detail_view(request, draft_id):
             )
         if not waha_configured():
             return Response(
-                {"detail": "WAHA is not configured on the backend yet (WAHA_BASE_URL, WAHA_API_KEY, WAHA_SESSION)."},
+                {"detail": "WAHA is not configured yet. Fill the connection settings in WhatsApp Leads."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         try:

@@ -620,11 +620,22 @@ class LeadSettings(models.Model):
     daily_limit = models.PositiveIntegerField(default=20)
     min_delay_seconds = models.PositiveIntegerField(default=45)
     max_delay_seconds = models.PositiveIntegerField(default=120)
+    waha_base_url = models.CharField(max_length=500, blank=True, default="")
+    waha_session = models.CharField(max_length=120, blank=True, default="")
+    waha_api_key_encrypted = models.TextField(blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = "lead sending settings"
         verbose_name_plural = "lead sending settings"
+
+    def set_waha_api_key(self, value):
+        from core.secret_crypto import encrypt_secret
+        self.waha_api_key_encrypted = encrypt_secret(value.strip()) if value.strip() else ""
+
+    def get_waha_api_key(self):
+        from core.secret_crypto import decrypt_secret
+        return decrypt_secret(self.waha_api_key_encrypted)
 
     @classmethod
     def load(cls) -> "LeadSettings":
