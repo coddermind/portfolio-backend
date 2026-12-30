@@ -170,30 +170,153 @@ def webhook_public_url() -> str:
     return "https://api.muhammadabrar.com" + WEBHOOK_PATH
 
 
-def webhook_summary() -> dict:
-    """Dashboard-safe webhook state. The HMAC secret is never returned."""
+def webhook_summary(live: bool = True) -> dict:
+    """Dashboard-safe webhook state. The HMAC secret is never returned.
+
+    ``configured``/``healthy`` used to be derived only from DB timestamps, so a
+    signed dashboard self-test made the panel look healthy even when the live
+    WAHA session had no webhook at all and real replies never arrived. With
+    ``live=True`` (default) this does a read-only GET of the WAHA session and
+    only reports healthy when WAHA itself currently holds a webhook with the
+    correct URL, events and HMAC key, and no delivery was rejected after the
+    last accepted event. This never writes to WAHA: repair is a separate,
+    explicit action because updating the session restarts it briefly.
+    """
+    import hmac as hmac_module
+
+    expected_url = webhook_public_url()
     try:
         saved = LeadSettings.load()
     except Exception:
-        return {
-            "configured": False, "secret_set": False, "url": webhook_public_url(),
-            "events": WEBHOOK_EVENTS, "configured_at": None,
-            "last_event_at": None, "last_event_type": "", "last_error": "",
-            "last_rejected_at": None, "last_rejected_reason": "", "healthy": False,
-        }
-    return {
-        "configured": bool(saved.webhook_configured_at and saved.webhook_secret_encrypted),
-        "secret_set": bool(saved.webhook_secret_encrypted),
-        "url": webhook_public_url(),
+        saved = None
+
+    summary = {
+        "configured": bool(saved and saved.webhook_configured_at and saved.webhook_secret_encrypted),
+        "db_configured": bool(saved and saved.webhook_configured_at and saved.webhook_secret_encrypted),
+        "secret_set": bool(saved and saved.webhook_secret_encrypted),
+        "url": expected_url,
         "events": WEBHOOK_EVENTS,
-        "configured_at": saved.webhook_configured_at.isoformat() if saved.webhook_configured_at else None,
-        "last_event_at": saved.webhook_last_event_at.isoformat() if saved.webhook_last_event_at else None,
-        "last_event_type": saved.webhook_last_event_type,
-        "last_error": saved.webhook_last_error,
-        "last_rejected_at": saved.webhook_last_rejected_at.isoformat() if saved.webhook_last_rejected_at else None,
-        "last_rejected_reason": saved.webhook_last_rejected_reason,
-        "healthy": bool(saved.webhook_last_event_at and (not saved.webhook_last_rejected_at or saved.webhook_last_event_at >= saved.webhook_last_rejected_at) and not saved.webhook_last_error),
+        "configured_at": saved.webhook_configured_at.isoformat() if saved and saved.webhook_configured_at else None,
+        "last_event_at": saved.webhook_last_event_at.isoformat() if saved and saved.webhook_last_event_at else None,
+        "last_event_type": saved.webhook_last_event_type if saved else "",
+        "last_error": saved.webhook_last_error if saved else "",
+        "last_rejected_at": saved.webhook_last_rejected_at.isoformat() if saved and saved.webhook_last_rejected_at else None,
+        "last_rejected_reason": saved.webhook_last_rejected_reason if saved else "",
+        # Live WAHA truth (filled below). Defaults are the honest "not proven".
+        "live_checked": False,
+        "live_configured": False,
+        "live_url": "",
+        "live_events": [],
+        "live_events_ok": False,
+        "live_webhook_count": 0,
+        "hmac_matches": False,
+        "live_error": "",
+        "healthy": False,
+        "health_reason": "Live WAHA session has not been checked yet.",
+        "repair_requires_restart": True,
     }
+    if not live:
+        summary["health_reason"] = "Live WAHA session was not checked for this response."
+        return summary
+
+    cfg = waha_config()
+    if not cfg["base_url"]:
+        summary["live_error"] = "WAHA is not configured, so the live session cannot be checked."
+        summary["health_reason"] = summary["live_error"]
+        return summary
+
+    try:
+        session = _request_json("GET", f"/api/sessions/{cfg['session']}", timeout=3)
+    except WahaError as exc:
+        summary["live_checked"] = True
+        summary["live_error"] = str(exc)[:300]
+        summary["health_reason"] = (
+            "Could not read the live WAHA session, so the webhook is NOT "
+            f"verified: {summary['live_error']}"
+        )
+        return summary
+
+    summary["live_checked"] = True
+    if not isinstance(session, dict):
+        summary["live_error"] = "WAHA session response was not a session object."
+        summary["health_reason"] = summary["live_error"]
+        return summary
+
+    config = session.get("config") if isinstance(session.get("config"), dict) else {}
+    hooks = [hook for hook in (config.get("webhooks") or []) if isinstance(hook, dict)]
+    summary["live_webhook_count"] = len(hooks)
+    ours = [
+        hook for hook in hooks
+        if str(hook.get("url") or "").strip().rstrip("/") == expected_url.rstrip("/")
+    ]
+    if not ours:
+        summary["health_reason"] = (
+            "NOT configured on WAHA: the live WAHA session has no webhook for "
+            f"{expected_url}, so incoming WhatsApp replies will not reach this "
+            "system. Repair updates the WAHA session config and restarts the "
+            "session briefly; run it only at a time you choose."
+        )
+        return summary
+
+    secret = ""
+    if saved:
+        try:
+            secret = saved.get_webhook_secret() or ""
+        except Exception:
+            secret = ""
+
+    def hook_score(hook: dict) -> int:
+        events = hook.get("events") if isinstance(hook.get("events"), list) else []
+        events_ok = "*" in events or set(WEBHOOK_EVENTS).issubset({str(e) for e in events})
+        stored_key = str(((hook.get("hmac") or {}).get("key") or "")) if isinstance(hook.get("hmac"), dict) else ""
+        hmac_ok = bool(secret and stored_key and hmac_module.compare_digest(stored_key, secret))
+        return int(events_ok) + int(hmac_ok)
+
+    hook = max(ours, key=hook_score)
+    live_events = hook.get("events") if isinstance(hook.get("events"), list) else []
+    live_events = [str(event) for event in live_events]
+    stored_key = str(((hook.get("hmac") or {}).get("key") or "")) if isinstance(hook.get("hmac"), dict) else ""
+    summary["live_configured"] = True
+    summary["live_url"] = str(hook.get("url") or "")
+    summary["live_events"] = live_events
+    summary["live_events_ok"] = "*" in live_events or set(WEBHOOK_EVENTS).issubset(set(live_events))
+    # Compared in-process only; neither key is ever returned.
+    summary["hmac_matches"] = bool(
+        secret and stored_key and hmac_module.compare_digest(stored_key, secret)
+    )
+
+    if not summary["live_events_ok"]:
+        missing = [event for event in WEBHOOK_EVENTS if event not in live_events]
+        summary["health_reason"] = (
+            "Webhook exists on WAHA but is missing event(s): "
+            + ", ".join(missing)
+            + ". Repair updates the WAHA session config and restarts the "
+            "session briefly; run it only at a time you choose."
+        )
+        return summary
+    if not summary["hmac_matches"]:
+        summary["health_reason"] = (
+            "Webhook exists on WAHA but its HMAC key does not match the stored "
+            "secret, so WAHA deliveries will be rejected. Repair updates the "
+            "WAHA session config and restarts the session briefly; run it only "
+            "at a time you choose."
+        )
+        return summary
+    rejected_at = saved.webhook_last_rejected_at if saved else None
+    last_event_at = saved.webhook_last_event_at if saved else None
+    if rejected_at and (not last_event_at or rejected_at > last_event_at):
+        summary["health_reason"] = (
+            "Live WAHA webhook URL, events and HMAC are correct, but a delivery "
+            "was rejected after the last accepted event"
+            + (f": {saved.webhook_last_rejected_reason}" if saved and saved.webhook_last_rejected_reason else ".")
+        )
+        return summary
+
+    summary["healthy"] = True
+    summary["health_reason"] = (
+        "Live WAHA session webhook verified: correct URL, events and HMAC."
+    )
+    return summary
 
 
 def _desired_webhook(secret: str) -> dict:

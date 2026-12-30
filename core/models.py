@@ -799,6 +799,8 @@ class LeadWebhookEvent(models.Model):
     payload = models.JSONField(default=dict, blank=True)
     processed = models.BooleanField(default=True)
     detail = models.TextField(blank=True, default="")
+    # Replies inbox: null means the admin has not read this incoming reply yet.
+    read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

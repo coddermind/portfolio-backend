@@ -266,7 +266,12 @@ class LeadAdminApiTests(TestCase):
         self.assertEqual(response.data["remaining_today"], 15)
 
     def test_waha_dashboard_settings_encrypted_and_masked(self):
-        response = self.client.patch("/api/admin/leads/settings/", {"waha_base_url":"https://waha.example.com/","waha_session":"sales","waha_api_key":"secret-key-123"}, format="json")
+        # Saving settings must not touch WAHA; summary live-check is mocked.
+        with patch("core.lead_views.configure_waha_webhook") as configure, patch(
+            "core.waha._request_json", side_effect=WahaError("unreachable in test")
+        ):
+            response = self.client.patch("/api/admin/leads/settings/", {"waha_base_url":"https://waha.example.com/","waha_session":"sales","waha_api_key":"secret-key-123"}, format="json")
+        configure.assert_not_called()
         self.assertEqual(response.data["waha_base_url"], "https://waha.example.com")
         self.assertTrue(response.data["waha_api_key_set"])
         self.assertNotIn("secret-key-123", str(response.data))
@@ -532,6 +537,120 @@ class WahaWebhookTests(TestCase):
         self.assertEqual(ours["events"], ["message", "message.ack", "session.status"])
         self.assertNotEqual(ours["hmac"]["key"], self.secret)
         self.assertNotIn(ours["hmac"]["key"], str(response.data))
+
+    def _configure_db_webhook_state(self):
+        from django.utils import timezone
+        self.settings_obj.waha_base_url = "https://waha.example.com"
+        self.settings_obj.waha_session = "default"
+        self.settings_obj.set_waha_api_key("api-key")
+        self.settings_obj.webhook_configured_at = timezone.now()
+        self.settings_obj.webhook_last_event_at = timezone.now()
+        self.settings_obj.webhook_last_event_type = "session.status"
+        self.settings_obj.save()
+
+    def test_webhook_summary_live_missing_webhook_is_not_healthy(self):
+        # DB says configured + a (self-test) event arrived, but WAHA has no
+        # webhook: summary must report NOT configured, using GET only.
+        self._configure_db_webhook_state()
+        calls = []
+        def fake_request(method, path, payload=None, timeout=15):
+            calls.append(method)
+            return {"name": "default", "status": "WORKING", "config": {"webhooks": []}}
+        with patch("core.waha._request_json", side_effect=fake_request):
+            alerts = self.client.get("/api/admin/leads/alerts/")
+        webhook = alerts.data["webhook"]
+        self.assertTrue(webhook["configured"])
+        self.assertFalse(webhook["live_configured"])
+        self.assertFalse(webhook["healthy"])
+        self.assertIn("NOT configured on WAHA", webhook["health_reason"])
+        self.assertEqual(calls, ["GET"])
+
+    def test_webhook_summary_live_correct_webhook_is_healthy(self):
+        from core.waha import webhook_public_url
+        self._configure_db_webhook_state()
+        session = {"name": "default", "status": "WORKING", "config": {"webhooks": [{
+            "url": webhook_public_url(),
+            "events": ["message", "message.ack", "session.status"],
+            "hmac": {"key": self.secret},
+        }]}}
+        with patch("core.waha._request_json", return_value=session):
+            alerts = self.client.get("/api/admin/leads/alerts/")
+        webhook = alerts.data["webhook"]
+        self.assertTrue(webhook["live_configured"])
+        self.assertTrue(webhook["live_events_ok"])
+        self.assertTrue(webhook["hmac_matches"])
+        self.assertTrue(webhook["healthy"])
+        self.assertNotIn(self.secret, str(alerts.data))
+
+    def test_webhook_summary_live_hmac_mismatch_and_unreachable(self):
+        from core.waha import webhook_public_url
+        self._configure_db_webhook_state()
+        session = {"name": "default", "config": {"webhooks": [{
+            "url": webhook_public_url(),
+            "events": ["message", "message.ack", "session.status"],
+            "hmac": {"key": "some-other-key"},
+        }]}}
+        with patch("core.waha._request_json", return_value=session):
+            webhook = self.client.get("/api/admin/leads/alerts/").data["webhook"]
+        self.assertTrue(webhook["live_configured"])
+        self.assertFalse(webhook["hmac_matches"])
+        self.assertFalse(webhook["healthy"])
+        with patch("core.waha._request_json", side_effect=WahaError("Could not reach WAHA")):
+            webhook = self.client.get("/api/admin/leads/alerts/").data["webhook"]
+        self.assertFalse(webhook["healthy"])
+        self.assertIn("Could not reach WAHA", webhook["live_error"])
+
+    def test_replies_inbox_unmatched_unread_and_mark_read(self):
+        with patch("core.waha_webhook.threading.Thread"):
+            matched = self.signed_post({
+                "id": "evt_inbox_matched", "event": "message", "session": "default",
+                "payload": {"id": "m-in-1", "from": "923001234567@c.us", "body": "Assalam o Alaikum, price?", "fromMe": False},
+            })
+            unmatched = self.signed_post({
+                "id": "evt_inbox_unmatched", "event": "message", "session": "default",
+                "payload": {"id": "m-in-2", "from": "923009999999@c.us", "body": "Unknown number reply, exact text!", "fromMe": False},
+            })
+            outgoing = self.signed_post({
+                "id": "evt_inbox_outgoing", "event": "message", "session": "default",
+                "payload": {"id": "m-out-1", "from": "923001234567@c.us", "body": "Our own message", "fromMe": True},
+            })
+        self.assertEqual(matched.status_code, 200)
+        self.assertEqual(unmatched.status_code, 200)
+        self.assertEqual(outgoing.status_code, 200)
+        alerts = self.client.get("/api/admin/leads/alerts/")
+        inbox = alerts.data["replies_inbox"]
+        bodies = [item["body"] for item in inbox]
+        self.assertIn("Unknown number reply, exact text!", bodies)
+        self.assertIn("Assalam o Alaikum, price?", bodies)
+        self.assertNotIn("Our own message", bodies)
+        self.assertEqual(alerts.data["replies_unread_count"], 2)
+        unknown = next(item for item in inbox if item["unmatched"])
+        self.assertEqual(unknown["phone"], "923009999999")
+        self.assertIsNone(unknown["lead_id"])
+        known = next(item for item in inbox if not item["unmatched"])
+        self.assertEqual(known["business_name"], "Webhook Salon")
+        self.assertIsNotNone(known["pending_draft_id"])
+        # Mark one read, then all.
+        marked = self.client.post(f"/api/admin/leads/replies/{unknown['id']}/read/", {}, format="json")
+        self.assertEqual(marked.status_code, 200)
+        self.assertEqual(marked.data["replies_unread_count"], 1)
+        marked_all = self.client.post("/api/admin/leads/replies/read-all/", {}, format="json")
+        self.assertEqual(marked_all.data["marked_read"], 1)
+        alerts = self.client.get("/api/admin/leads/alerts/")
+        self.assertEqual(alerts.data["replies_unread_count"], 0)
+        self.assertTrue(all(item["is_read"] for item in alerts.data["replies_inbox"]))
+        # Unauthenticated cannot mark read or reveal the secret.
+        anon = APIClient()
+        self.assertIn(anon.post(f"/api/admin/leads/replies/{unknown['id']}/read/", {}, format="json").status_code, (401, 403))
+        self.assertIn(anon.post("/api/admin/leads/waha/webhook/secret/", {}, format="json").status_code, (401, 403))
+
+    def test_webhook_secret_endpoint_admin_only_for_manual_setup(self):
+        response = self.client.post("/api/admin/leads/waha/webhook/secret/", {}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["hmac_key"], self.secret)
+        self.assertTrue(response.data["url"].endswith("/api/webhooks/waha/"))
+        self.assertEqual(response.data["events"], ["message", "message.ack", "session.status"])
+        self.assertEqual(response["Cache-Control"], "no-store")
 
     def test_dashboard_signed_test(self):
         response = self.client.post("/api/admin/leads/waha/webhook/", {"action": "test"}, format="json")

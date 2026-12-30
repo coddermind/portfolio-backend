@@ -47,7 +47,7 @@ from core.models import (
     normalize_phone,
 )
 from core.permissions import IsSuperUser
-from core.waha import WahaError, configure_waha_webhook, waha_config, waha_configured, waha_send_text, waha_session_action, waha_status, webhook_summary
+from core.waha import WEBHOOK_EVENTS, WahaError, configure_waha_webhook, waha_config, waha_configured, waha_send_text, waha_session_action, waha_status, webhook_public_url, webhook_summary
 from core.waha_webhook import process_waha_event, verify_waha_signature
 
 LEAD_FIELDS = [
@@ -375,6 +375,28 @@ def _lead_stats() -> dict:
     }
 
 
+def _incoming_reply_events():
+    """Incoming WhatsApp message webhook events for the replies inbox.
+
+    Includes unmatched numbers (no lead) so a reply can never be invisible,
+    and excludes our own outgoing messages (payload fromMe).
+    """
+    # JSON key may be absent on older events; a plain exclude(fromMe=True)
+    # would drop those rows too (NULL comparison), so allow missing keys.
+    from django.db.models.fields.json import KeyTextTransform, KeyTransform
+
+    return (
+        LeadWebhookEvent.objects.filter(event_type="message")
+        .annotate(
+            _from_me=KeyTextTransform("fromMe", KeyTransform("payload", "payload")),
+            _from_me_alt=KeyTextTransform("from_me", KeyTransform("payload", "payload")),
+        )
+        .filter(Q(_from_me__isnull=True) | ~Q(_from_me="true"))
+        .filter(Q(_from_me_alt__isnull=True) | ~Q(_from_me_alt="true"))
+        .order_by("-created_at", "-id")
+    )
+
+
 def _lead_alerts() -> dict:
     """In-admin alerts: follow-ups due, failed sends, replies, pending drafts."""
     now = timezone.now()
@@ -418,11 +440,42 @@ def _lead_alerts() -> dict:
     pending_drafts = LeadReplyDraft.objects.filter(
         status=LeadReplyDraft.DraftStatus.PENDING
     ).count()
+    inbox_qs = _incoming_reply_events()
+    inbox_events = list(inbox_qs.select_related("lead")[:50])
+    # Related pending reply draft per event: same lead, exact incoming text.
+    draft_by_key = {}
+    lead_ids = {event.lead_id for event in inbox_events if event.lead_id and event.body}
+    if lead_ids:
+        for draft in LeadReplyDraft.objects.filter(
+            lead_id__in=lead_ids, status=LeadReplyDraft.DraftStatus.PENDING
+        ).order_by("-created_at", "-id"):
+            draft_by_key.setdefault((draft.lead_id, draft.incoming_message), draft.id)
+    replies_inbox = [
+        {
+            "id": event.id,
+            "lead_id": event.lead_id,
+            "business_name": event.lead.business_name if event.lead_id else None,
+            "phone": event.phone_normalized,
+            "unmatched": event.lead_id is None,
+            "body": event.body,
+            "detail": event.detail,
+            "created_at": event.created_at.isoformat(),
+            "read_at": event.read_at.isoformat() if event.read_at else None,
+            "is_read": event.read_at is not None,
+            "unread": event.read_at is None,
+            "pending_draft_id": draft_by_key.get((event.lead_id, event.body)) if event.lead_id else None,
+        }
+        for event in inbox_events
+    ]
+    replies_unread_count = inbox_qs.filter(read_at__isnull=True).count()
     return {
         "followups_due": followups_due[:50],
         "followups_due_count": len(followups_due),
         "failed_sends": failed,
         "recent_replies": replies,
+        "replies_inbox": replies_inbox,
+        "replies_unread_count": replies_unread_count,
+        "unread_count": replies_unread_count,
         "pending_drafts": pending_drafts,
         "webhook": webhook_summary(),
         "recent_webhook_events": [
@@ -825,13 +878,9 @@ def admin_lead_settings_view(request):
         if settings_obj.max_delay_seconds < settings_obj.min_delay_seconds:
             settings_obj.max_delay_seconds = settings_obj.min_delay_seconds
         settings_obj.save()
-        # Saving the connection also repairs webhook + HMAC automatically.
-        # The admin never pastes a webhook URL or secret anywhere.
-        if any(key in request.data for key in ("waha_base_url", "waha_session", "waha_api_key")) and waha_config()["base_url"]:
-            try:
-                configure_waha_webhook()
-            except WahaError:
-                pass  # exact error is stored and shown in webhook status
+        # Saving settings must NEVER touch the WAHA session: updating its
+        # config restarts it briefly. Webhook repair is an explicit admin
+        # action at a time the user chooses (or manual WAHA dashboard setup).
     stats = _lead_stats()
     return Response(
         {
@@ -878,6 +927,28 @@ def admin_waha_session_view(request):
     except WahaError as exc:
         return Response({"detail": str(exc), **waha_status()}, status=status.HTTP_502_BAD_GATEWAY)
     return Response(waha_status())
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_waha_webhook_secret_view(request):
+    """Reveal the stored webhook HMAC key for MANUAL WAHA dashboard setup.
+
+    Superuser-only, fetched only when the admin clicks the reveal/copy
+    button, never logged and never included in any other response. This does
+    not contact WAHA at all, so the session is not disturbed. The existing
+    secret is returned as-is (not rotated) so a manually pasted key matches
+    what this backend verifies.
+    """
+    settings_obj = LeadSettings.load()
+    response = Response({
+        "url": webhook_public_url(),
+        "events": WEBHOOK_EVENTS,
+        "hmac_key": settings_obj.ensure_webhook_secret(),
+    })
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @api_view(["POST"])
@@ -1517,6 +1588,37 @@ def serialize_draft(draft: LeadReplyDraft) -> dict:
 @permission_classes([IsSuperUser])
 def admin_lead_alerts_view(request):
     return Response(_lead_alerts())
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_reply_read_view(request, event_id):
+    """Mark one replies-inbox message as read. Admin only, no WAHA call."""
+    event = _incoming_reply_events().filter(pk=event_id).first()
+    if event is None:
+        return Response({"detail": "Reply not found."}, status=status.HTTP_404_NOT_FOUND)
+    if event.read_at is None:
+        event.read_at = timezone.now()
+        event.save(update_fields=["read_at"])
+    return Response({
+        "ok": True,
+        "id": event.id,
+        "read_at": event.read_at.isoformat(),
+        "replies_unread_count": _incoming_reply_events().filter(read_at__isnull=True).count(),
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperUser])
+@parser_classes([JSONParser, FormParser])
+def admin_lead_replies_read_all_view(request):
+    """Mark every replies-inbox message as read. Admin only, no WAHA call."""
+    unread_ids = list(
+        _incoming_reply_events().filter(read_at__isnull=True).values_list("id", flat=True)
+    )
+    marked = LeadWebhookEvent.objects.filter(pk__in=unread_ids).update(read_at=timezone.now())
+    return Response({"ok": True, "marked_read": marked, "replies_unread_count": 0})
 
 
 @api_view(["POST"])
