@@ -52,7 +52,8 @@ from core.models import (
 )
 from core.permissions import IsSuperUser
 from core.waha import WEBHOOK_EVENTS, WahaError, configure_waha_webhook, waha_config, waha_configured, waha_send_text, waha_session_action, waha_status, webhook_public_url, webhook_summary
-from core.waha_webhook import process_waha_event, verify_waha_signature
+from core.waha_webhook import process_waha_event, rematch_unmatched_replies, verify_waha_signature
+from core.whatsapp_media import extract_message_content
 
 LEAD_FIELDS = [
     "business_name", "country", "city", "niche", "website", "phone_whatsapp",
@@ -429,7 +430,7 @@ def _incoming_reply_events():
     from django.db.models.fields.json import KeyTextTransform, KeyTransform
 
     return (
-        LeadWebhookEvent.objects.filter(event_type="message", lead__isnull=False, lead__system_sent_at__isnull=False)
+        LeadWebhookEvent.objects.filter(event_type="message", processed=True, lead__isnull=False, lead__system_sent_at__isnull=False)
         .annotate(
             _from_me=KeyTextTransform("fromMe", KeyTransform("payload", "payload")),
             _from_me_alt=KeyTextTransform("from_me", KeyTransform("payload", "payload")),
@@ -442,6 +443,12 @@ def _incoming_reply_events():
 
 def _lead_alerts() -> dict:
     """In-admin alerts: follow-ups due, failed sends, replies, pending drafts."""
+    # Backfill any reply stored unmatched (e.g. @lid sender before phone
+    # extraction covered companion fields) so it reaches this inbox.
+    try:
+        rematch_unmatched_replies()
+    except Exception:
+        pass
     now = timezone.now()
     followups_due = []
     for lead in Lead.objects.filter(
@@ -472,7 +479,7 @@ def _lead_alerts() -> dict:
             "lead_id": lead.id,
             "business_name": lead.business_name,
             "status": lead.status,
-            "last_reply_message": lead.last_reply_message[:200],
+            "last_reply_message": lead.last_reply_message,
             "last_reply_at": lead.last_reply_at.isoformat() if lead.last_reply_at else None,
             "updated_at": lead.updated_at.isoformat(),
         }
@@ -509,6 +516,8 @@ def _lead_alerts() -> dict:
             "is_read": event.read_at is not None,
             "unread": event.read_at is None,
             "pending_draft_id": draft_by_key.get((event.lead_id, event.body)) if event.lead_id else None,
+            **{k:v for k,v in extract_message_content((event.payload or {}).get("payload") or {}).items() if k!="media_url"},
+            "media_proxy_url": f"/api/admin/leads/replies/{event.id}/media" if extract_message_content((event.payload or {}).get("payload") or {}).get("media_url") else "",
         }
         for event in inbox_events
     ]
@@ -673,6 +682,13 @@ def admin_lead_detail_view(request, pk):
         ]
         data["reply_drafts"] = [
             serialize_draft(draft) for draft in lead.reply_drafts.all()[:30]
+        ]
+        data["conversation"] = [
+            {"id": e.id, "body": e.body, "created_at": e.created_at.isoformat(),
+             **{k:v for k,v in extract_message_content((e.payload or {}).get("payload") or {}).items() if k!="media_url"},
+             "media_proxy_url": f"/api/admin/leads/replies/{e.id}/media" if extract_message_content((e.payload or {}).get("payload") or {}).get("media_url") else ""}
+            for e in lead.webhook_events.filter(event_type="message", processed=True).order_by("created_at","id")[:100]
+            if not ((e.payload or {}).get("payload") or {}).get("fromMe")
         ]
         data["ai_messages"] = [
             serialize_ai_message(message) for message in lead.ai_messages.select_related("lead")[:30]
@@ -1672,9 +1688,41 @@ def admin_lead_alerts_view(request):
     return Response(_lead_alerts())
 
 
+@api_view(["GET"])
+@permission_classes([IsSuperUser])
+def admin_lead_reply_media_view(request, event_id):
+    """Authenticated proxy for WAHA media. API key never reaches browser."""
+    import urllib.request, urllib.error
+    from urllib.parse import urlparse
+    event = LeadWebhookEvent.objects.select_related("lead").filter(pk=event_id, event_type="message").first()
+    if not event or not event.lead_id or not event.lead.system_sent_at:
+        return Response({"detail": "Media not found."}, status=404)
+    content = extract_message_content((event.payload or {}).get("payload") or {})
+    media_url = content.get("media_url") or ""
+    if not media_url:
+        return Response({"detail": "This WhatsApp media is no longer available. Open WhatsApp to view it."}, status=404)
+    cfg = waha_config(); base = cfg["base_url"].rstrip("/")
+    parsed = urlparse(media_url); base_parsed = urlparse(base)
+    # WAHA may report localhost/internal host; rewrite to configured public WAHA host, keep path only.
+    path = parsed.path + (("?" + parsed.query) if parsed.query else "")
+    if not path.startswith("/api/files/") and "/files/" not in path:
+        return Response({"detail": "Unsupported media location."}, status=400)
+    req = urllib.request.Request(base + path, headers={"X-Api-Key": cfg["api_key"]} if cfg["api_key"] else {})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = resp.read(50*1024*1024)
+            ctype = resp.headers.get("Content-Type") or content.get("media_mimetype") or "application/octet-stream"
+    except Exception:
+        return Response({"detail": "This WhatsApp media has expired or WAHA could not provide it. Open WhatsApp to view it."}, status=404)
+    filename = content.get("media_filename") or f"whatsapp-{event.id}"
+    response = HttpResponse(data, content_type=ctype)
+    response["Content-Disposition"] = f'inline; filename="{filename}"'
+    response["Cache-Control"] = "private, max-age=3600"
+    return response
+
+
 @api_view(["POST"])
 @permission_classes([IsSuperUser])
-@parser_classes([JSONParser, FormParser])
 def admin_lead_reply_read_view(request, event_id):
     """Mark one replies-inbox message as read. Admin only, no WAHA call."""
     event = _incoming_reply_events().filter(pk=event_id).first()

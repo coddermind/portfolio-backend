@@ -124,6 +124,44 @@ def waha_status() -> dict:
     return result
 
 
+def waha_resolve_lid(lid: str) -> str:
+    """Resolve a WhatsApp @lid identifier to phone digits, or "".
+
+    NOWEB direct chats now often arrive from @lid instead of @c.us.
+    Read-only WAHA lookup; never raises, because a failed lookup must
+    not reject an otherwise valid webhook delivery.
+    """
+    value = str(lid or "").strip()
+    if not value:
+        return ""
+    if "@" not in value:
+        value = f"{value}@lid"
+    if not value.endswith("@lid"):
+        return ""
+    cfg = waha_config()
+    if not cfg["base_url"]:
+        return ""
+    from urllib.parse import quote
+
+    try:
+        result = _request_json(
+            "GET",
+            f"/api/{quote(cfg['session'], safe='')}/lids/{quote(value, safe='')}",
+            timeout=5,
+        )
+    except WahaError:
+        return ""
+    if not isinstance(result, dict):
+        return ""
+    for key in ("pn", "phoneNumber", "phone", "id"):
+        candidate = str(result.get(key) or "").strip()
+        if candidate and "@lid" not in candidate:
+            digits = normalize_phone(candidate.split("@")[0])
+            if 7 <= len(digits) <= 15:
+                return digits
+    return ""
+
+
 def waha_send_text(phone: str, text: str) -> dict:
     """Send one WhatsApp text. Raises WahaError on any failure."""
     cfg = waha_config()

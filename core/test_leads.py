@@ -539,6 +539,63 @@ class WahaWebhookTests(TestCase):
         self.assertTrue(duplicate.json()["duplicate"])
         self.assertEqual(self.lead.reply_drafts.count(), 1)
 
+    def test_lid_reply_matches_via_remote_jid_alt(self):
+        # NOWEB direct chats arrive from @lid; real phone is in _data.key.
+        import time
+        with patch("core.waha_webhook.threading.Thread"):
+            response = self.signed_post({
+                "id": "evt_lid_1", "event": "message", "session": "default",
+                "payload": {
+                    "id": "false_111222333444555@lid_ABC", "timestamp": int(time.time()),
+                    "from": "111222333444555@lid", "to": "923065516830@c.us",
+                    "body": "Yes please send details", "fromMe": False,
+                    "_data": {"key": {
+                        "remoteJid": "111222333444555@lid",
+                        "remoteJidAlt": "923001234567@s.whatsapp.net",
+                        "fromMe": False,
+                    }},
+                },
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["lead_id"], self.lead.id)
+        alerts = self.client.get("/api/admin/leads/alerts/")
+        self.assertEqual([i["body"] for i in alerts.data["replies_inbox"]], ["Yes please send details"])
+        self.assertEqual(alerts.data["replies_unread_count"], 1)
+
+    def test_unmatched_lid_reply_backfilled_on_alerts(self):
+        # Simulate an event stored unmatched by the old extractor.
+        import time
+        from core.models import LeadWebhookEvent
+        LeadWebhookEvent.objects.create(
+            event_id="evt_old_unmatched", event_type="message", session="default",
+            lead=None, phone_normalized="923065516830", body="Interested, call me",
+            payload={"event": "message", "payload": {
+                "timestamp": int(time.time()), "from": "111222333444555@lid",
+                "to": "923065516830@c.us", "body": "Interested, call me", "fromMe": False,
+                "_data": {"key": {"remoteJidAlt": "923001234567@s.whatsapp.net"}},
+            }},
+            detail="Incoming message stored. No lead matched this phone number.",
+        )
+        alerts = self.client.get("/api/admin/leads/alerts/")
+        self.assertEqual([i["body"] for i in alerts.data["replies_inbox"]], ["Interested, call me"])
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.last_reply_message, "Interested, call me")
+
+    def test_historical_replay_not_shown_as_reply(self):
+        import time
+        old = int(time.time()) - 86400 * 30
+        with patch("core.waha_webhook.threading.Thread") as thread:
+            response = self.signed_post({
+                "id": "evt_history_1", "event": "message", "session": "default",
+                "payload": {"id": "old1", "timestamp": old, "from": "923001234567@c.us", "body": "old chat", "fromMe": False},
+            })
+        self.assertEqual(response.status_code, 200)
+        thread.assert_not_called()
+        alerts = self.client.get("/api/admin/leads/alerts/")
+        self.assertEqual(alerts.data["replies_inbox"], [])
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.status, Lead.Status.SENT)
+
     def test_ack_and_session_status_stored(self):
         ack = self.signed_post({"id": "evt_ack", "event": "message.ack", "session": "default", "payload": {"id": "m1", "from": "923001234567@c.us", "ackName": "READ"}})
         self.assertEqual(ack.status_code, 200)
