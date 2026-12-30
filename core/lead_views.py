@@ -14,11 +14,14 @@ import json
 import random
 import threading
 import time
-from datetime import timedelta
+from datetime import date, datetime, timedelta
+from datetime import time as dt_time
+from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, close_old_connections
 from django.db.models import Count, Q
+from django.db.models.functions import Coalesce
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -39,6 +42,7 @@ from core.lead_messaging import (
 from core.models import (
     Lead,
     LeadAIMessage,
+    LeadImportBatch,
     LeadBulkSendJob,
     LeadReplyDraft,
     LeadSendLog,
@@ -70,7 +74,8 @@ EXPORT_FIELDS = [
     "notes", "campaign", "service_needed", "service_tags", "pay_potential",
     "pay_potential_reason", "language", "preferred_channel",
     "followup_day2_message", "followup_day5_message", "followup_day10_message",
-    "followup_step", "sent_at", "last_error", "created_at", "updated_at",
+    "followup_step", "sent_at", "last_error", "imported_at", "import_batch_id",
+    "import_batch_filename", "imported_at_is_estimated", "created_at", "updated_at",
 ]
 # Header aliases accepted on import (normalized: lower, spaces/dashes -> _).
 HEADER_ALIASES = {
@@ -140,6 +145,21 @@ def serialize_lead(lead: Lead) -> dict:
         "system_sent_at": lead.system_sent_at.isoformat() if lead.system_sent_at else None,
         "last_outbound_message": lead.last_outbound_message,
         "last_error": lead.last_error,
+        "import_batch_id": lead.import_batch_id,
+        "import_batch_filename": lead.import_batch.filename if lead.import_batch_id else "",
+        "import_batch": (
+            {
+                "id": lead.import_batch.id,
+                "filename": lead.import_batch.filename,
+                "campaign": lead.import_batch.campaign,
+                "imported_at": lead.import_batch.imported_at.isoformat(),
+                "created_count": lead.import_batch.created_count,
+            }
+            if lead.import_batch_id else None
+        ),
+        "imported_at": lead.imported_at.isoformat() if lead.imported_at else None,
+        "imported_at_is_estimated": lead.imported_at_is_estimated,
+        "effective_import_date": (lead.imported_at or lead.created_at).isoformat() if (lead.imported_at or lead.created_at) else None,
         "created_at": lead.created_at.isoformat() if lead.created_at else None,
         "updated_at": lead.updated_at.isoformat() if lead.updated_at else None,
     }
@@ -308,8 +328,29 @@ def _duplicate_exists(business_name: str, phone: str, exclude_id=None) -> bool:
     return qs.exists()
 
 
+def _parse_filter_date(value):
+    try:
+        return date.fromisoformat(str(value or "").strip())
+    except ValueError:
+        return None
+
+
 def _filtered_leads(params):
-    qs = Lead.objects.all()
+    qs = Lead.objects.select_related("import_batch").annotate(
+        _effective_import_date=Coalesce("imported_at", "created_at")
+    )
+    # Import-date range in Pakistan time (the admin user's timezone),
+    # inclusive on both ends. Combines with every other filter and export.
+    karachi = ZoneInfo("Asia/Karachi")
+    imported_from = _parse_filter_date(params.get("imported_from"))
+    imported_to = _parse_filter_date(params.get("imported_to"))
+    if imported_from:
+        qs = qs.filter(_effective_import_date__gte=datetime.combine(imported_from, dt_time.min, karachi))
+    if imported_to:
+        qs = qs.filter(_effective_import_date__lt=datetime.combine(imported_to + timedelta(days=1), dt_time.min, karachi))
+    batch_value = str(params.get("import_batch") or "").strip()
+    if batch_value.isdigit():
+        qs = qs.filter(import_batch_id=int(batch_value))
     query = (params.get("q") or "").strip()
     if query:
         qs = qs.filter(
@@ -531,6 +572,17 @@ def _facets() -> dict:
         "niches": values("niche"),
         "campaigns": values("campaign"),
         "languages": values("language"),
+        "import_batches": [
+            {
+                "id": batch.id,
+                "filename": batch.filename,
+                "campaign": batch.campaign,
+                "imported_at": batch.imported_at.isoformat(),
+                "created_count": batch.created_count,
+                "total_rows": batch.total_rows,
+            }
+            for batch in LeadImportBatch.objects.all()[:50]
+        ],
     }
 
 
@@ -725,6 +777,12 @@ def admin_leads_import_view(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    batch = None
+    if not preview:
+        batch = LeadImportBatch.objects.create(
+            filename=upload.name or "", campaign=default_campaign,
+            total_rows=len(rows),
+        )
     created = duplicates = invalid = 0
     errors = []
     seen_in_file = set()
@@ -757,6 +815,10 @@ def admin_leads_import_view(request):
         if lead.status in {Lead.Status.QUEUED, Lead.Status.SENT, Lead.Status.FAILED}:
             lead.status = Lead.Status.NEW
         fill_default_followups(lead)
+        if batch is not None:
+            lead.import_batch = batch
+            lead.imported_at = batch.imported_at
+            lead.imported_at_is_estimated = False
         if preview:
             created += 1
             if len(preview_rows) < 10:
@@ -778,9 +840,25 @@ def admin_leads_import_view(request):
         except IntegrityError:
             duplicates += 1
 
+    if batch is not None:
+        batch.created_count = created
+        batch.duplicates_skipped = duplicates
+        batch.invalid_rows = invalid
+        batch.save(update_fields=["created_count", "duplicates_skipped", "invalid_rows"])
     return Response(
         {
             "preview": preview,
+            "import_batch": (
+                {
+                    "id": batch.id,
+                    "filename": batch.filename,
+                    "campaign": batch.campaign,
+                    "imported_at": batch.imported_at.isoformat(),
+                    "created_count": batch.created_count,
+                }
+                if batch is not None else None
+            ),
+            "imported_at": batch.imported_at.isoformat() if batch is not None else None,
             "total_rows": len(rows),
             "created": created,
             "would_create": created if preview else None,

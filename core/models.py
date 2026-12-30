@@ -466,6 +466,26 @@ def normalize_phone(value: str) -> str:
     return "".join(ch for ch in str(value or "") if ch.isdigit())
 
 
+class LeadImportBatch(models.Model):
+    """One CSV/Excel import: file, date and counts for date filtering."""
+
+    filename = models.CharField(max_length=500, blank=True, default="")
+    campaign = models.CharField(max_length=200, blank=True, default="")
+    total_rows = models.PositiveIntegerField(default=0)
+    created_count = models.PositiveIntegerField(default=0)
+    duplicates_skipped = models.PositiveIntegerField(default=0)
+    invalid_rows = models.PositiveIntegerField(default=0)
+    imported_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-imported_at", "-id"]
+        verbose_name = "Lead import batch"
+        verbose_name_plural = "Lead import batches"
+
+    def __str__(self):
+        return f"{self.filename or 'Import'} ({self.imported_at:%Y-%m-%d})"
+
+
 class Lead(models.Model):
     """WhatsApp client-hunting lead (business with a public number)."""
 
@@ -561,6 +581,14 @@ class Lead(models.Model):
     # Normalized copies for the duplicate check (phone digits + business name).
     phone_normalized = models.CharField(max_length=40, blank=True, default="", editable=False)
     business_normalized = models.CharField(max_length=300, blank=True, default="", editable=False)
+    import_batch = models.ForeignKey(
+        LeadImportBatch, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="leads",
+    )
+    imported_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    # Existing leads predate import tracking: their import date is the
+    # created date, labelled as estimated in the admin.
+    imported_at_is_estimated = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

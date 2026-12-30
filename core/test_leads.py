@@ -7,7 +7,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from core.lead_views import _run_bulk_job
-from core.models import Lead, LeadBulkSendJob, LeadSendLog, LeadSettings, User
+from core.models import Lead, LeadBulkSendJob, LeadImportBatch, LeadSendLog, LeadSettings, User
 from core.waha import WahaError
 
 CSV_SAMPLE = (
@@ -97,6 +97,38 @@ class LeadAdminApiTests(TestCase):
         self.assertEqual(lead.priority, Lead.Priority.HIGH)
         self.assertEqual(lead.status, Lead.Status.NEW)
         self.assertEqual(lead.campaign, "test-batch")
+
+    def test_import_batch_date_saved_and_date_filter_export(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        upload = SimpleUploadedFile("dec-leads.csv", CSV_SAMPLE.encode(), content_type="text/csv")
+        result = self.client.post("/api/admin/leads/import/", {"file": upload}, format="multipart")
+        self.assertEqual(result.data["created"], 2)
+        batch = LeadImportBatch.objects.get()
+        self.assertEqual(batch.filename, "dec-leads.csv")
+        self.assertEqual(batch.created_count, 2)
+        self.assertEqual(result.data["import_batch"]["id"], batch.id)
+        lead = Lead.objects.get(business_name="Test Salon One")
+        self.assertEqual(lead.import_batch_id, batch.id)
+        self.assertEqual(lead.imported_at, batch.imported_at)
+        self.assertFalse(lead.imported_at_is_estimated)
+        # Move batch to 29 Dec 2026 Pakistan time, add a legacy lead created then.
+        imported = datetime(2026, 12, 29, 10, 0, tzinfo=ZoneInfo("Asia/Karachi"))
+        LeadImportBatch.objects.filter(pk=batch.pk).update(imported_at=imported)
+        Lead.objects.filter(import_batch=batch).update(imported_at=imported)
+        legacy = self.make_lead(business_name="Legacy Clinic", phone_whatsapp="+92 321 5555555", niche="Clinic")
+        Lead.objects.filter(pk=legacy.pk).update(created_at=imported, imported_at=imported, imported_at_is_estimated=True)
+        listing = self.client.get("/api/admin/leads/?imported_from=2026-12-29&imported_to=2026-12-29&niche=Salon")
+        self.assertEqual(listing.data["count"], 2)
+        self.assertEqual(listing.data["results"][0]["import_batch_filename"], "dec-leads.csv")
+        self.assertEqual(listing.data["facets"]["import_batches"][0]["id"], batch.id)
+        other_day = self.client.get("/api/admin/leads/?imported_from=2026-12-30&imported_to=2026-12-30")
+        self.assertEqual(other_day.data["count"], 0)
+        export = self.client.get("/api/admin/leads/export/?imported_from=2026-12-29&imported_to=2026-12-29&niche=Clinic")
+        body = export.content.decode()
+        self.assertIn("Legacy Clinic", body)
+        self.assertIn("imported_at", body)
+        self.assertNotIn("Test Salon One", body)
 
     def test_xlsx_import_and_export(self):
         from openpyxl import Workbook, load_workbook
