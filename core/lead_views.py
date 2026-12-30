@@ -419,15 +419,17 @@ def _lead_stats() -> dict:
 def _incoming_reply_events():
     """Incoming WhatsApp message webhook events for the replies inbox.
 
-    Includes unmatched numbers (no lead) so a reply can never be invisible,
-    and excludes our own outgoing messages (payload fromMe).
+    Only replies from leads messaged through this system are shown.
+    Unmatched chats and leads never sent from here stay stored in the
+    database for audit, but never appear in the inbox or unread count.
+    Our own outgoing messages (payload fromMe) are also excluded.
     """
     # JSON key may be absent on older events; a plain exclude(fromMe=True)
     # would drop those rows too (NULL comparison), so allow missing keys.
     from django.db.models.fields.json import KeyTextTransform, KeyTransform
 
     return (
-        LeadWebhookEvent.objects.filter(event_type="message")
+        LeadWebhookEvent.objects.filter(event_type="message", lead__isnull=False, lead__system_sent_at__isnull=False)
         .annotate(
             _from_me=KeyTextTransform("fromMe", KeyTransform("payload", "payload")),
             _from_me_alt=KeyTextTransform("from_me", KeyTransform("payload", "payload")),
@@ -475,11 +477,13 @@ def _lead_alerts() -> dict:
             "updated_at": lead.updated_at.isoformat(),
         }
         for lead in Lead.objects.filter(
-            status__in=[Lead.Status.REPLIED, Lead.Status.INTERESTED]
+            status__in=[Lead.Status.REPLIED, Lead.Status.INTERESTED],
+            system_sent_at__isnull=False,
         ).order_by("-updated_at")[:20]
     ]
     pending_drafts = LeadReplyDraft.objects.filter(
-        status=LeadReplyDraft.DraftStatus.PENDING
+        status=LeadReplyDraft.DraftStatus.PENDING,
+        lead__system_sent_at__isnull=False,
     ).count()
     inbox_qs = _incoming_reply_events()
     inbox_events = list(inbox_qs.select_related("lead")[:50])

@@ -468,6 +468,8 @@ class LeadCategorizationFollowupDraftTests(TestCase):
             )
             self.assertEqual(response.status_code, 201, kind)
             self.assertTrue(response.data["draft"]["draft_text"], kind)
+        from django.utils import timezone
+        Lead.objects.filter(pk=lead.pk).update(system_sent_at=timezone.now())
         alerts = self.client.get("/api/admin/leads/alerts/")
         self.assertEqual(alerts.data["pending_drafts"], 4)
 
@@ -477,9 +479,10 @@ class WahaWebhookTests(TestCase):
         self.client = APIClient()
         self.admin = User.objects.create_superuser(email="webhook@example.com", password="test-pass-123")
         self.client.force_authenticate(user=self.admin)
+        from django.utils import timezone
         self.lead = Lead.objects.create(
             business_name="Webhook Salon", country="Pakistan", phone_whatsapp="+92 300 1234567",
-            first_message="Hello", status=Lead.Status.SENT,
+            first_message="Hello", status=Lead.Status.SENT, system_sent_at=timezone.now(),
         )
         self.settings_obj = LeadSettings.load()
         self.secret = self.settings_obj.ensure_webhook_secret()
@@ -632,7 +635,14 @@ class WahaWebhookTests(TestCase):
         self.assertFalse(webhook["healthy"])
         self.assertIn("Could not reach WAHA", webhook["live_error"])
 
-    def test_replies_inbox_unmatched_unread_and_mark_read(self):
+    def test_replies_inbox_only_system_messaged_leads(self):
+        # A matched lead that was never messaged through this system must
+        # also stay hidden, exactly like an unmatched chat.
+        Lead.objects.create(
+            business_name="Never Sent Salon", country="Pakistan",
+            phone_whatsapp="+92 300 7654321", first_message="Hello",
+            status=Lead.Status.NEW,
+        )
         with patch("core.waha_webhook.threading.Thread"):
             matched = self.signed_post({
                 "id": "evt_inbox_matched", "event": "message", "session": "default",
@@ -642,38 +652,37 @@ class WahaWebhookTests(TestCase):
                 "id": "evt_inbox_unmatched", "event": "message", "session": "default",
                 "payload": {"id": "m-in-2", "from": "923009999999@c.us", "body": "Unknown number reply, exact text!", "fromMe": False},
             })
+            never_sent = self.signed_post({
+                "id": "evt_inbox_never_sent", "event": "message", "session": "default",
+                "payload": {"id": "m-in-3", "from": "923007654321@c.us", "body": "Reply from a lead never sent here", "fromMe": False},
+            })
             outgoing = self.signed_post({
                 "id": "evt_inbox_outgoing", "event": "message", "session": "default",
                 "payload": {"id": "m-out-1", "from": "923001234567@c.us", "body": "Our own message", "fromMe": True},
             })
         self.assertEqual(matched.status_code, 200)
         self.assertEqual(unmatched.status_code, 200)
+        self.assertEqual(never_sent.status_code, 200)
         self.assertEqual(outgoing.status_code, 200)
         alerts = self.client.get("/api/admin/leads/alerts/")
         inbox = alerts.data["replies_inbox"]
         bodies = [item["body"] for item in inbox]
-        self.assertIn("Unknown number reply, exact text!", bodies)
-        self.assertIn("Assalam o Alaikum, price?", bodies)
-        self.assertNotIn("Our own message", bodies)
-        self.assertEqual(alerts.data["replies_unread_count"], 2)
-        unknown = next(item for item in inbox if item["unmatched"])
-        self.assertEqual(unknown["phone"], "923009999999")
-        self.assertIsNone(unknown["lead_id"])
-        known = next(item for item in inbox if not item["unmatched"])
+        self.assertEqual(bodies, ["Assalam o Alaikum, price?"])
+        self.assertEqual(alerts.data["replies_unread_count"], 1)
+        known = inbox[0]
+        self.assertFalse(known["unmatched"])
         self.assertEqual(known["business_name"], "Webhook Salon")
         self.assertIsNotNone(known["pending_draft_id"])
-        # Mark one read, then all.
-        marked = self.client.post(f"/api/admin/leads/replies/{unknown['id']}/read/", {}, format="json")
+        marked = self.client.post(f"/api/admin/leads/replies/{known['id']}/read/", {}, format="json")
         self.assertEqual(marked.status_code, 200)
-        self.assertEqual(marked.data["replies_unread_count"], 1)
+        self.assertEqual(marked.data["replies_unread_count"], 0)
         marked_all = self.client.post("/api/admin/leads/replies/read-all/", {}, format="json")
-        self.assertEqual(marked_all.data["marked_read"], 1)
+        self.assertEqual(marked_all.data["marked_read"], 0)
         alerts = self.client.get("/api/admin/leads/alerts/")
         self.assertEqual(alerts.data["replies_unread_count"], 0)
         self.assertTrue(all(item["is_read"] for item in alerts.data["replies_inbox"]))
-        # Unauthenticated cannot mark read or reveal the secret.
         anon = APIClient()
-        self.assertIn(anon.post(f"/api/admin/leads/replies/{unknown['id']}/read/", {}, format="json").status_code, (401, 403))
+        self.assertIn(anon.post(f"/api/admin/leads/replies/{known['id']}/read/", {}, format="json").status_code, (401, 403))
         self.assertIn(anon.post("/api/admin/leads/waha/webhook/secret/", {}, format="json").status_code, (401, 403))
 
     def test_webhook_secret_endpoint_admin_only_for_manual_setup(self):
