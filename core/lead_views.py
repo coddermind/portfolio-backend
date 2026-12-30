@@ -493,7 +493,7 @@ def _lead_alerts() -> dict:
         lead__system_sent_at__isnull=False,
     ).count()
     inbox_qs = _incoming_reply_events()
-    inbox_events = list(inbox_qs.select_related("lead")[:50])
+    inbox_events = list(inbox_qs.select_related("lead")[:300])
     # Related pending reply draft per event: same lead, exact incoming text.
     draft_by_key = {}
     lead_ids = {event.lead_id for event in inbox_events if event.lead_id and event.body}
@@ -522,12 +522,78 @@ def _lead_alerts() -> dict:
         for event in inbox_events
     ]
     replies_unread_count = inbox_qs.filter(read_at__isnull=True).count()
+    # Group every reply from the same lead into one collapsible thread.
+    thread_map = {}
+    for item in replies_inbox:
+        if not item["lead_id"]:
+            continue
+        thread_map.setdefault(item["lead_id"], []).append(item)
+    draft_by_lead = {}
+    if thread_map:
+        for draft in LeadReplyDraft.objects.select_related("lead", "created_by", "reviewed_by").filter(
+            lead_id__in=thread_map.keys(),
+            status__in=[LeadReplyDraft.DraftStatus.PENDING, LeadReplyDraft.DraftStatus.APPROVED],
+        ).order_by("-created_at", "-id"):
+            draft_by_lead.setdefault(draft.lead_id, draft)
+    outbound_by_lead = {}
+    if thread_map:
+        for log in LeadSendLog.objects.filter(
+            lead_id__in=thread_map.keys(), result=LeadSendLog.Result.SENT,
+        ).exclude(message_preview="").order_by("created_at", "id"):
+            outbound_by_lead.setdefault(log.lead_id, []).append(log)
+    replies_threads = []
+    for lead_id, items in thread_map.items():
+        chronological = sorted(items, key=lambda x: (x["created_at"], x["id"]))
+        latest = chronological[-1]
+        lead = next((event.lead for event in inbox_events if event.lead_id == lead_id), None)
+        # The message this conversation is answering: latest system outbound
+        # sent before the latest reply (first message or a follow-up).
+        latest_at = latest["created_at"]
+        candidates = [log for log in outbound_by_lead.get(lead_id, []) if log.created_at.isoformat() <= latest_at]
+        log = candidates[-1] if candidates else None
+        if log:
+            detail_lower = (log.detail or "").lower()
+            kind = "followup" if "follow" in detail_lower else "reply" if "reply draft" in detail_lower else "first_message"
+            original = {
+                "kind": kind,
+                "label": "Follow-up message" if kind == "followup" else "Approved reply" if kind == "reply" else "First message",
+                "body": log.message_preview,
+                "sent_at": log.created_at.isoformat(),
+                "status": log.result,
+                "detail": log.detail,
+            }
+        elif lead and lead.first_message:
+            original = {
+                "kind": "first_message", "label": "First message",
+                "body": lead.first_message,
+                "sent_at": lead.system_sent_at.isoformat() if lead.system_sent_at else None,
+                "status": "sent" if lead.system_sent_at else lead.status,
+                "detail": "Stored first message sent through this system.",
+            }
+        else:
+            original = None
+        draft = draft_by_lead.get(lead_id)
+        replies_threads.append({
+            "lead_id": lead_id,
+            "business_name": latest["business_name"],
+            "phone": latest["phone"],
+            "lead_status": lead.status if lead else "",
+            "messages": chronological,
+            "message_count": len(chronological),
+            "unread_count": sum(1 for item in chronological if item["unread"]),
+            "latest_message": latest,
+            "latest_at": latest["created_at"],
+            "original_message": original,
+            "draft": serialize_draft(draft) if draft else None,
+        })
+    replies_threads.sort(key=lambda x: x["latest_at"], reverse=True)
     return {
         "followups_due": followups_due[:50],
         "followups_due_count": len(followups_due),
         "failed_sends": failed,
         "recent_replies": replies,
         "replies_inbox": replies_inbox,
+        "replies_threads": replies_threads,
         "replies_unread_count": replies_unread_count,
         "unread_count": replies_unread_count,
         "pending_drafts": pending_drafts,
@@ -1936,6 +2002,22 @@ def admin_lead_draft_detail_view(request, draft_id):
         return Response({"draft": serialize_draft(draft)})
 
     action = str(request.data.get("action") or "").strip().lower()
+    if action == "regenerate":
+        if draft.status == LeadReplyDraft.DraftStatus.SENT:
+            return Response({"detail": "A sent draft cannot be regenerated."}, status=status.HTTP_400_BAD_REQUEST)
+        incoming = draft.incoming_message or draft.lead.last_reply_message
+        generated = generate_reply_draft(draft.lead, incoming, draft.kind)
+        ai_message = generate_ai_message(draft.lead, "reply", user=request.user, incoming=incoming)
+        draft.status = LeadReplyDraft.DraftStatus.REJECTED
+        draft.reviewed_by = request.user
+        draft.reviewed_at = timezone.now()
+        draft.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
+        fresh = LeadReplyDraft.objects.create(
+            lead=draft.lead, kind=draft.kind, incoming_message=incoming,
+            draft_text=ai_message.output, language=draft.language, tone=draft.tone,
+            suggested_status=generated["suggested_status"], created_by=request.user,
+        )
+        return Response({"draft": serialize_draft(fresh), "ai_message": serialize_ai_message(ai_message), "ai": ai_summary()})
     if action == "approve":
         if draft.status not in {
             LeadReplyDraft.DraftStatus.PENDING, LeadReplyDraft.DraftStatus.REJECTED
@@ -2011,6 +2093,6 @@ def admin_lead_draft_detail_view(request, draft_id):
         )
         return Response({"ok": True, "draft": serialize_draft(draft)})
     return Response(
-        {"detail": "Action must be approve, reject or send."},
+        {"detail": "Action must be approve, reject, regenerate or send."},
         status=status.HTTP_400_BAD_REQUEST,
     )
